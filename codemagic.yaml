@@ -1,0 +1,78 @@
+# With no triggering.events configured, both workflows are manual-only.
+workflows:
+  web_db_setup:
+    name: Web database setup
+    instance_type: mac_mini_m2
+    max_build_duration: 20
+    environment:
+      flutter: stable
+    scripts:
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Generate SQLite web files
+        script: dart run sqflite_common_ffi_web:setup
+    artifacts:
+      - web/sqlite3.wasm
+      - web/sqflite_sw.js
+
+  android_release:
+    name: Android release
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      flutter: stable
+      groups:
+        - api_config
+      java: 17
+      android_signing:
+        - lbpayliteapp
+    scripts:
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Analyze Dart code
+        script: flutter analyze
+      - name: Run Flutter tests
+        script: flutter test
+      - name: Write Android signing properties
+        script: |
+          set -eu
+          : "${CM_KEYSTORE_PATH:?Codemagic keystore path is required}"
+          : "${CM_KEYSTORE_PASSWORD:?Codemagic keystore password is required}"
+          : "${CM_KEY_ALIAS:?Codemagic key alias is required}"
+          : "${CM_KEY_PASSWORD:?Codemagic key password is required}"
+          umask 077
+          cat > "$CM_BUILD_DIR/android/key.properties" <<EOF
+          storePassword=$CM_KEYSTORE_PASSWORD
+          keyPassword=$CM_KEY_PASSWORD
+          keyAlias=$CM_KEY_ALIAS
+          storeFile=$CM_KEYSTORE_PATH
+          EOF
+      - name: Build split release APKs
+        script: |
+          set -eu
+          : "${API_BASE_URL:?Set API_BASE_URL in Codemagic app environment variables}"
+          flutter build apk --release --split-per-abi --obfuscate \
+            --split-debug-info=build/symbols \
+            --dart-define="API_BASE_URL=$API_BASE_URL"
+      - name: Report APK size and SHA-256
+        script: |
+          set -eu
+          for apk in \
+            build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk \
+            build/app/outputs/flutter-apk/app-arm64-v8a-release.apk; do
+            if [ ! -f "$apk" ]; then
+              echo "Missing expected APK: $apk" >&2
+              exit 1
+            fi
+            bytes=$(stat -f%z "$apk")
+            size_mb=$(awk -v bytes="$bytes" 'BEGIN { printf "%.2f", bytes / 1000000 }')
+            sha=$(shasum -a 256 "$apk" | awk '{print $1}')
+            echo "$apk: ${size_mb} MB (${bytes} bytes), SHA-256: $sha"
+            if [ "$bytes" -gt 10000000 ]; then
+              echo "$apk exceeds the 10 MB limit." >&2
+              exit 1
+            fi
+          done
+    artifacts:
+      - build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
+      - build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
