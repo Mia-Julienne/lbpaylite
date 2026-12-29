@@ -1,0 +1,36 @@
+name: Web Database Setup
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  setup-web-database:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Set up sqflite web files
+        run: dart run sqflite_common_ffi_web:setup
+
+      - name: Upload web database files
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-db-files
+          path: |
+            web/sqlite3.wasm
+            web/sqflite_sw.js
+          if-no-files-found: error
+          retention-days: 3

@@ -1,0 +1,134 @@
+name: Android CI
+
+on:
+  push:
+    branches:
+      - "**"
+    tags:
+      - "v*"
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Run tests
+        run: flutter test
+
+  release-apks:
+    needs: checks
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Decode Android upload keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_BASE64" ]]; then
+            echo "KEYSTORE_BASE64 is required for signed APK builds." >&2
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/app/upload.jks
+
+      - name: Write Android signing properties
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
+            echo "KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD are required for signed APK builds." >&2
+            exit 1
+          fi
+          umask 077
+          cat > android/key.properties <<EOF
+          storePassword=$KEYSTORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=../app/upload.jks
+          EOF
+
+      - name: Build release APKs
+        env:
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$API_BASE_URL" ]]; then
+            echo "API_BASE_URL is required for release APK builds." >&2
+            exit 1
+          fi
+          flutter build apk --release --split-per-abi --obfuscate \
+            --split-debug-info=build/symbols \
+            --dart-define="API_BASE_URL=$API_BASE_URL"
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apks-${{ github.ref_name }}
+          path: build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: error
+
+      - name: Report APK sizes and SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=(build/app/outputs/flutter-apk/*.apk)
+          if (( ${#apks[@]} == 0 )); then
+            echo "No APKs were produced." >&2
+            exit 1
+          fi
+
+          printf '| APK | Size (MB) | SHA-256 |\n| --- | ---: | --- |\n' >> "$GITHUB_STEP_SUMMARY"
+          failed=0
+          for apk in "${apks[@]}"; do
+            bytes=$(stat -c '%s' "$apk")
+            size_mb=$(awk -v bytes="$bytes" 'BEGIN { printf "%.2f", bytes / 1000000 }')
+            sha=$(sha256sum "$apk" | cut -d ' ' -f 1)
+            printf '| `%s` | %s | `%s` |\n' "$(basename "$apk")" "$size_mb" "$sha" >> "$GITHUB_STEP_SUMMARY"
+            if (( bytes > 10000000 )); then
+              echo "${apk} is ${bytes} bytes, over the 10 MB limit." >&2
+              failed=1
+            fi
+          done
+          exit "$failed"
+
+      - name: Attach APKs to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/app/outputs/flutter-apk/*.apk
