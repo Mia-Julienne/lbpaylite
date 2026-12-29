@@ -1,17 +1,31 @@
-# lbpay_lite
+# LBPay Lite
 
-A new Flutter project.
+An offline-first mobile wallet experience designed for low-cost Android phones and weak data connections.
 
-## Getting Started
+## Squad
 
-This project is a starting point for a Flutter application.
+Liteapp
 
-A few resources to get you started if this is your first Flutter project:
+## Run the app
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+Install Flutter stable, then from the repository root run:
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```sh
+flutter pub get
+flutter run -d web-server --web-port 8080
+```
+
+Open <http://localhost:8080> for the browser preview. Run the test suite with:
+
+```sh
+flutter test
+```
+
+## Size log
+
+| Date | ABI | Release APK size |
+| --- | --- | --- |
+| 2026-12-29 | armeabi-v7a | Pending GitHub Actions build |
+| 2026-12-29 | arm64-v8a | Pending GitHub Actions build |
+
+No APK size is available yet. Record the per-ABI sizes after the Codemagic Android release workflow completes.

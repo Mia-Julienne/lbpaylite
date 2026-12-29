@@ -1,0 +1,184 @@
+import 'package:material_ui/material_ui.dart';
+
+abstract final class AppTokens {
+  static const background = Color(0xFFFFFFFF);
+  static const text = Color(0xFF111827);
+  static const primary = Color(0xFF007A3D);
+  static const accent = Color(0xFFD97706);
+
+  static const emerald50 = Color(0xFFEFFAF3);
+  static const emerald800 = Color(0xFF006633);
+
+  static const charcoal50 = Color(0xFFF6F8FB);
+  static const charcoal100 = Color(0xFFE9EEF4);
+  static const charcoal200 = Color(0xFFD1DBE6);
+  static const charcoal500 = Color(0xFF6A7B90);
+  static const charcoal700 = Color(0xFF38475D);
+
+  static const surface500 = Color(0xFFACACAC);
+  static const surface700 = Color(0xFF747474);
+
+  static const slate300 = Color(0xFFCBD5E1);
+  static const slate600 = Color(0xFF475569);
+  static const slate900 = Color(0xFF0F172A);
+
+  static const syncOnlineBg = Color(0xFFEAF8EF);
+  static const syncOfflineBg = Color(0xFFFFF1CE);
+  static const syncOfflineText = Color(0xFF713C06);
+  static const scrim = Color(0x7A111827);
+
+  static const panelOfflineBg = Color(0xFFEDF1F6);
+  static const panelEmptyBg = Color(0xFFE6F3EB);
+  static const panelErrorBg = Color(0xFFF9ECE9);
+  static const topBarShadowColor = Color.fromRGBO(1, 127, 63, 0.15);
+  static const topBarShadowOffset = Offset(0, 1);
+  static const transparent = Color(0x00000000);
+  static const buttonPressedHighlight = Color(0x80EFFAF3);
+
+  static const gap2 = 2.0;
+  static const gap5 = 5.0;
+  static const gap6 = 6.0;
+  static const gap8 = 8.0;
+  static const gap9 = 9.0;
+  static const gap10 = 10.0;
+  static const gap12 = 12.0;
+  static const gap16 = 16.0;
+  static const gap32 = 32.0;
+
+  static const appButtonHeight = 48.0;
+  static const appButtonRadius = 8.0;
+  static const appButtonHorizontalPadding = 24.0;
+  static const appButtonGap = 10.0;
+  static const appButtonIconSize = 24.0;
+  static const appButtonBorderWidth = 1.0;
+  static const appButtonDisabledOpacity = 0.2;
+
+  static const homeTopBarHeight = 72.0;
+  static const detailTopBarHeight = 72.0;
+  static const topBarHorizontalPadding = 16.0;
+  static const payLinkTopBarLeftPadding = 12.0;
+  static const topBarShadowBlur = 2.0;
+  static const topBarDividerHeight = 1.0;
+  static const syncPillRadius = 20.0;
+  static const syncPillHorizontalPadding = 9.0;
+  static const syncPillVerticalPadding = 6.0;
+  static const syncDotSize = 8.0;
+  static const syncAlertIconSize = 15.0;
+  static const backTargetSize = 48.0;
+  static const backIconSize = 22.0;
+
+  static const transactionRadius = 12.0;
+  static const transactionHorizontalPadding = 16.0;
+  static const transactionVerticalPadding = 8.0;
+  static const transactionInnerVerticalPadding = 9.0;
+
+  static const statePanelRadius = 16.0;
+  static const statePanelPadding = 24.0;
+  static const statePanelCompactPadding = 20.0;
+  static const statePanelBadgeSize = 64.0;
+  static const statePanelBadgeRadius = 20.0;
+  static const statePanelIconSize = 32.0;
+  static const statePanelMessageHorizontalPadding = 8.0;
+
+  static const sheetTopRadius = 24.0;
+  static const sheetHorizontalPadding = 16.0;
+  static const sheetBottomPadding = 16.0;
+  static const sheetHandleTop = 5.0;
+  static const sheetHandleWidth = 60.0;
+  static const sheetHandleHeight = 4.0;
+
+  static const balanceCardGradient = LinearGradient(
+    begin: Alignment(-0.12, -1),
+    end: Alignment(0.12, 1),
+    colors: [primary, Color(0xFF00CA65)],
+    stops: [0.12, 1],
+  );
+
+  static const balance = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 32,
+    height: 40 / 32,
+    fontWeight: FontWeight.bold,
+  );
+  static const t12 = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 12,
+    height: 16 / 12,
+  );
+  static const t12bold = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 12,
+    height: 16 / 12,
+    fontWeight: FontWeight.bold,
+  );
+  static const t14 = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 14,
+    height: 20 / 14,
+  );
+  static const t14medium = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 14,
+    height: 20 / 14,
+    fontWeight: FontWeight.w500,
+  );
+  static const body = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 16,
+    height: 24 / 16,
+  );
+  static const t16medium = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 16,
+    height: 24 / 16,
+    fontWeight: FontWeight.w500,
+  );
+  static const action = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 16,
+    height: 24 / 16,
+    fontWeight: FontWeight.bold,
+  );
+  static const t18bold = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 18,
+    height: 26 / 18,
+    fontWeight: FontWeight.bold,
+  );
+  static const t20medium = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 20,
+    height: 28 / 20,
+    fontWeight: FontWeight.w500,
+  );
+  static const t20bold = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 20,
+    height: 28 / 20,
+    fontWeight: FontWeight.bold,
+  );
+  static const t22bold = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 22,
+    height: 28 / 22,
+    fontWeight: FontWeight.bold,
+  );
+  static const t24bold = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 24,
+    height: 30 / 24,
+    fontWeight: FontWeight.bold,
+  );
+  static const t28bold = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 28,
+    height: 36 / 28,
+    fontWeight: FontWeight.bold,
+  );
+  static const t32bold = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 32,
+    height: 40 / 32,
+    fontWeight: FontWeight.bold,
+  );
+}
