@@ -1,0 +1,31 @@
+{
+  "name": "Flutter Web and API",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/awf-project/devcontainer-features/flutter:1": {
+      "version": "stable",
+      "precacheWeb": true,
+      "precacheAndroid": false
+    },
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "20"
+    },
+    "ghcr.io/devcontainers/features/java:1": {
+      "version": "17",
+      "installMaven": false,
+      "installGradle": false
+    }
+  },
+  "forwardPorts": [8080, 5000],
+  "portsAttributes": {
+    "8080": {
+      "label": "Flutter web preview",
+      "onAutoForward": "notify"
+    },
+    "5000": {
+      "label": "API",
+      "onAutoForward": "notify"
+    }
+  },
+  "postCreateCommand": "flutter doctor"
+}
