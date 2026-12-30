@@ -1,8 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme.dart';
+import 'data/repositories/repository_providers.dart';
+import 'dev/dev_seeder.dart';
 import 'dev/preview_page.dart';
+import 'features/balance/balance_screen.dart';
+import 'features/history/history_screen.dart';
+import 'features/placeholder/placeholder_screen.dart';
 import 'preview_database_stub.dart'
     if (dart.library.js_interop) 'preview/database_preview.dart'
     as preview_database;
@@ -11,7 +19,13 @@ void main() {
   if (kIsWeb) {
     preview_database.configurePreviewDatabase();
   }
-  runApp(const MyApp());
+  final container = ProviderContainer();
+  runApp(UncontrolledProviderScope(container: container, child: const MyApp()));
+  if (kDebugMode && const bool.fromEnvironment('SEED')) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(DevSeeder(container.read(localDatabaseProvider)).seedIfEmpty());
+    });
+  }
 }
 
 class MyApp extends StatelessWidget {
@@ -22,44 +36,18 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'LBPay Lite',
       theme: AppTheme.light,
-      initialRoute: kDebugMode ? '/dev' : '/',
+      initialRoute: '/',
       routes: {
-        '/': (_) => const MyHomePage(),
+        '/': (_) => const BalanceScreen(),
+        '/history': (_) => const HistoryScreen(),
+        '/send': (_) => const PlaceholderScreen(title: 'Send money'),
+        '/pay-link': (_) => const PlaceholderScreen(title: 'Pay Link'),
+        '/add-money': (_) => const PlaceholderScreen(title: 'Add money'),
+        '/withdraw': (_) => const PlaceholderScreen(title: 'Withdraw'),
+        '/savings': (_) => const PlaceholderScreen(title: 'Savings'),
         // TODO(release): Remove this preview route and lib/dev/preview_page.dart.
         if (kDebugMode) '/dev': (_) => const DevPreviewPage(),
       },
-    );
-  }
-}
-
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key});
-
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
-
-class _MyHomePageState extends State<MyHomePage> {
-  var _counter = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('LBPay Lite')),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text('$_counter', style: Theme.of(context).textTheme.headlineMedium),
-          ],
-        ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => setState(() => _counter++),
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
-      ),
     );
   }
 }

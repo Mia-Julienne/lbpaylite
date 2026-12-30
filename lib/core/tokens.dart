@@ -34,6 +34,7 @@ abstract final class AppTokens {
   static const topBarShadowOffset = Offset(0, 1);
   static const transparent = Color(0x00000000);
   static const buttonPressedHighlight = Color(0x80EFFAF3);
+  static const balanceEyeBackground = Color.fromRGBO(246, 248, 251, 0.3);
 
   static const gap2 = 2.0;
   static const gap5 = 5.0;
@@ -44,6 +45,47 @@ abstract final class AppTokens {
   static const gap12 = 12.0;
   static const gap16 = 16.0;
   static const gap32 = 32.0;
+
+  static const screenHorizontalPadding = 16.0;
+  static const balanceBodyVerticalPadding = 18.0;
+  static const balanceBlockGap = 20.0;
+  static const balanceCardHeight = 132.0;
+  static const balanceCardRadius = 12.0;
+  static const balanceCardPadding = 16.0;
+  static const balanceCardLabelIconSize = 16.0;
+  static const balanceCardLabelGap = 2.0;
+  static const balanceAmountTopPadding = 20.0;
+  static const balanceEyeInset = 8.0;
+  static const balanceEyeTargetSize = 48.0;
+  static const balanceEyeVisualSize = 32.0;
+  static const balanceEyePadding = 6.0;
+  static const balanceEyeRadius = 12.0;
+  static const balanceEyeIconSize = 20.0;
+  static const balanceActionGap = 16.0;
+  static const quickLinkHeight = 48.0;
+  static const quickLinkIconSize = 20.0;
+  static const quickLinkGap = 6.0;
+  static const recentHeaderGap = 12.0;
+  static const recentRowsGap = 8.0;
+  static const viewAllIconSize = 24.0;
+  static const balancePanelTopMargin = 68.0;
+  static const historyPanelTopMargin = 63.0;
+  static const historyFiltersTopMargin = 12.0;
+  static const historyFiltersHorizontalPadding = 16.0;
+  static const historyFiltersVerticalPadding = 8.0;
+  static const historyFilterGap = 8.0;
+  static const historyFilterHeight = 36.0;
+  static const historyFilterTapHeight = 48.0;
+  static const historyFilterSelectedRadius = 20.0;
+  static const historyFilterUnselectedRadius = 24.0;
+  static const historyFilterAllWidth = 56.0;
+  static const historyFilterMoneyInWidth = 106.0;
+  static const historyFilterMoneyOutWidth = 112.0;
+  static const historyLabelTopMargin = 12.0;
+  static const historyLabelVerticalPadding = 4.0;
+  static const historyListTopPadding = 6.0;
+  static const historyListGap = 8.0;
+  static const historyPageSize = 30;
 
   static const appButtonHeight = 48.0;
   static const appButtonRadius = 8.0;

@@ -1,6 +1,14 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lbpay_lite/core/format.dart';
+import 'package:lbpay_lite/data/repositories/balance_repository.dart';
+import 'package:lbpay_lite/data/repositories/repository_providers.dart';
+import 'package:lbpay_lite/data/repositories/sync_meta_repository.dart';
+import 'package:lbpay_lite/data/repositories/transaction_repository.dart';
+import 'package:lbpay_lite/features/balance/balance_screen.dart';
+import 'package:lbpay_lite/features/history/history_screen.dart';
+import 'package:lbpay_lite/features/placeholder/placeholder_screen.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('formats balances and local timestamps', (tester) async {
@@ -31,4 +39,183 @@ void main() {
     expect(find.text('Mon 12 Oct, 3:05 PM'), findsOneWidget);
     expect(find.text('10:15 AM'), findsOneWidget);
   });
+
+  testWidgets(
+    'balance uses cached data, masks the amount, and shows quick links',
+    (tester) async {
+      await tester.pumpWidget(
+        _balanceApp(
+          snapshot: BalanceSnapshot(
+            amountXaf: 44000,
+            asOf: DateTime(2026, 12, 30, 10, 15),
+          ),
+          transactions: [_incoming, _outgoing],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('LB Pay Lite'), findsOneWidget);
+      expect(find.text('44.000 XAF'), findsOneWidget);
+      expect(find.text('Recent payments'), findsOneWidget);
+      expect(find.text('Amina Njoya'), findsOneWidget);
+      expect(find.text('Marché Central'), findsOneWidget);
+      expect(find.text('Add money'), findsOneWidget);
+      expect(find.text('Withdraw'), findsOneWidget);
+      expect(find.text('Savings'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Hide balance'));
+      await tester.pump();
+      expect(find.text('•••••• XAF'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Add money'));
+      await tester.pumpAndSettle();
+      expect(find.text('Add money'), findsOneWidget);
+      expect(find.text('LB Pay Lite'), findsNothing);
+    },
+  );
+
+  testWidgets('balance shows the offline panel when no balance is cached', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_balanceApp(snapshot: null, offline: true));
+    await tester.pumpAndSettle();
+    expect(find.text('You’re offline'), findsOneWidget);
+    expect(find.text('Reconnect to check for updates.'), findsNothing);
+    expect(find.text('Try again'), findsOneWidget);
+    expect(find.text('Offline • Saved'), findsNothing);
+  });
+
+  testWidgets(
+    'balance shows empty and error panels from local repository states',
+    (tester) async {
+      await tester.pumpWidget(_balanceApp(snapshot: null));
+      await tester.pumpAndSettle();
+      expect(find.text('No balance yet'), findsOneWidget);
+      expect(find.text('Open pay link'), findsOneWidget);
+
+      await tester.pumpWidget(
+        _balanceApp(snapshot: null, error: StateError('database error')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Can’t load balance'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'history filters local transactions and shows offline pill with saved rows',
+    (tester) async {
+      final allPage = (filter: TransactionFilter.all, limit: 30);
+      final incomingPage = (filter: TransactionFilter.incoming, limit: 30);
+      final outgoingPage = (filter: TransactionFilter.outgoing, limit: 30);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            connectivityProvider.overrideWith((ref) => Stream.value(false)),
+            syncMetaProvider.overrideWith(
+              (ref) => Stream.value(
+                SyncMeta(lastSyncedAt: DateTime(2026, 12, 30, 10, 15)),
+              ),
+            ),
+            historyTransactionsProvider(allPage)
+                .overrideWith((ref) => Stream.value([_incoming, _outgoing])),
+            historyTransactionsProvider(incomingPage)
+                .overrideWith((ref) => Stream.value([_incoming])),
+            historyTransactionsProvider(outgoingPage)
+                .overrideWith((ref) => Stream.value([_outgoing])),
+          ],
+          child: const MaterialApp(home: HistoryScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('History'), findsOneWidget);
+      expect(find.text('Offline • Saved 10:15 AM'), findsOneWidget);
+      expect(find.text('Amina Njoya'), findsOneWidget);
+      expect(find.text('Marché Central'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Money In'));
+      await tester.pumpAndSettle();
+      expect(find.text('Amina Njoya'), findsOneWidget);
+      expect(find.text('Marché Central'), findsNothing);
+    },
+  );
+
+  testWidgets('history renders offline, empty, and error panels', (
+    tester,
+  ) async {
+    final allPage = (filter: TransactionFilter.all, limit: 30);
+    final incomingPage = (filter: TransactionFilter.incoming, limit: 30);
+    final outgoingPage = (filter: TransactionFilter.outgoing, limit: 30);
+
+    Future<void> pumpHistory({
+      required bool offline,
+      List<TransactionRecord> transactions = const [],
+      bool error = false,
+    }) async {
+      final Stream<List<TransactionRecord>> source = error
+          ? Stream.error(StateError('database error'))
+          : Stream.value(transactions);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            connectivityProvider.overrideWith((ref) => Stream.value(!offline)),
+            syncMetaProvider.overrideWith(
+              (ref) => Stream.value(const SyncMeta()),
+            ),
+            historyTransactionsProvider(allPage).overrideWith((ref) => source),
+            historyTransactionsProvider(incomingPage)
+                .overrideWith((ref) => source),
+            historyTransactionsProvider(outgoingPage)
+                .overrideWith((ref) => source),
+          ],
+          child: const MaterialApp(home: HistoryScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await pumpHistory(offline: true);
+    expect(find.text('You’re offline'), findsOneWidget);
+    await pumpHistory(offline: false);
+    expect(find.text('No transactions yet'), findsOneWidget);
+    await pumpHistory(offline: false, error: true);
+    expect(find.text('Can’t load history'), findsOneWidget);
+  });
 }
+
+final _incoming = TransactionRecord(
+  id: 'incoming',
+  counterparty: 'Amina Njoya',
+  amountXaf: 5000,
+  status: 'success',
+  createdAt: DateTime(2026, 12, 30, 10, 15),
+);
+
+final _outgoing = TransactionRecord(
+  id: 'outgoing',
+  counterparty: 'Marché Central',
+  amountXaf: -2500,
+  status: 'success',
+  createdAt: DateTime(2026, 12, 30, 9, 42),
+);
+
+Widget _balanceApp({
+  required BalanceSnapshot? snapshot,
+  List<TransactionRecord> transactions = const [],
+  bool offline = false,
+  Object? error,
+}) => ProviderScope(
+  overrides: [
+    balanceSnapshotProvider.overrideWith(
+      (ref) => error == null ? Stream.value(snapshot) : Stream.error(error),
+    ),
+    latestTransactionsProvider(3)
+        .overrideWith((ref) => Stream.value(transactions)),
+    syncMetaProvider.overrideWith((ref) => Stream.value(const SyncMeta())),
+    connectivityProvider.overrideWith((ref) => Stream.value(!offline)),
+  ],
+  child: MaterialApp(
+    home: const BalanceScreen(),
+    routes: {'/add-money': (_) => const PlaceholderScreen(title: 'Add money')},
+  ),
+);

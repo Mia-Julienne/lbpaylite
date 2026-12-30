@@ -20,11 +20,15 @@ class SyncPill extends StatelessWidget {
     if (mode == SyncMode.hidden) return const SizedBox.shrink();
 
     final isOnline = mode == SyncMode.online;
-    final foreground = isOnline ? AppTokens.emerald800 : AppTokens.syncOfflineText;
+    final foreground = isOnline
+        ? AppTokens.emerald800
+        : AppTokens.syncOfflineText;
     final background = isOnline
         ? AppTokens.syncOnlineBg
         : AppTokens.syncOfflineBg;
-    final label = isOnline ? 'Synced just now' : 'Offline • Saved $savedAtLabel';
+    final label = isOnline
+        ? 'Synced just now'
+        : 'Offline \u2022 Saved $savedAtLabel';
 
     return Semantics(
       label: label,
@@ -57,10 +61,7 @@ class SyncPill extends StatelessWidget {
                   color: foreground,
                 ),
               SizedBox(width: AppTokens.gap6),
-              Text(
-                label,
-                style: AppTokens.t12bold.copyWith(color: foreground),
-              ),
+              Text(label, style: AppTokens.t12bold.copyWith(color: foreground)),
             ],
           ),
         ),

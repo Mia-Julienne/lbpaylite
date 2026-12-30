@@ -2,6 +2,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/tokens.dart';
+import 'sync_pill.dart';
 
 class DetailTopBar extends StatelessWidget implements PreferredSizeWidget {
   const DetailTopBar({
@@ -9,6 +10,7 @@ class DetailTopBar extends StatelessWidget implements PreferredSizeWidget {
     required this.onBack,
     this.divider = false,
     this.leftPadding = AppTokens.topBarHorizontalPadding,
+    this.offlineSavedAt,
     super.key,
   });
 
@@ -16,6 +18,7 @@ class DetailTopBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback onBack;
   final bool divider;
   final double leftPadding;
+  final String? offlineSavedAt;
 
   @override
   Size get preferredSize => Size.fromHeight(
@@ -87,6 +90,8 @@ class DetailTopBar extends StatelessWidget implements PreferredSizeWidget {
                 style: AppTokens.t24bold.copyWith(color: AppTokens.text),
               ),
             ),
+            if (offlineSavedAt != null)
+              SyncPill(mode: SyncMode.offline, savedAtLabel: offlineSavedAt!),
           ],
         ),
       ),
