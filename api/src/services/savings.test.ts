@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 import pino from 'pino';
 import { Pool } from 'pg';
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 
 import { auditLedger } from '../audit.js';
 import { collectPot, createPot, depositIntoPot, getPot, getPotEvents, quitCostPreview, quitPot, runSavingsScheduler, type PotRow } from './savings.js';
@@ -35,7 +35,7 @@ describe.skipIf(!testDatabaseUrl)('savings pot ledger flows', () => {
     adminPool = new Pool({ connectionString: testDatabaseUrl });
     await adminPool.query(`CREATE SCHEMA "${schemaName}"`);
     pool = new Pool({ connectionString: testDatabaseUrl, options: `-c search_path=${schemaName}` });
-    for (const migrationName of ['001_core.sql', '002_deposits.sql', '002_savings.sql', '003_transfers.sql', '004_sync.sql']) {
+    for (const migrationName of ['001_core.sql', '002_deposits.sql', '002_savings.sql', '003_transfers.sql', '004_sync.sql', '005_query_indexes.sql']) {
       await pool.query(await readFile(join(process.cwd(), 'migrations', migrationName), 'utf8'));
     }
   });
@@ -45,6 +45,10 @@ describe.skipIf(!testDatabaseUrl)('savings pot ledger flows', () => {
     await pool?.end();
     if (schemaName) await adminPool?.query(`DROP SCHEMA "${schemaName}" CASCADE`);
     await adminPool?.end();
+  });
+
+  afterEach(async () => {
+    if (pool) expect(await auditLedger(pool, () => undefined)).toBe(true);
   });
 
   beforeEach(async () => {
@@ -96,10 +100,10 @@ describe.skipIf(!testDatabaseUrl)('savings pot ledger flows', () => {
     });
   }
 
-  async function makeDue(pot: PotRow, dueCount = 1): Promise<Date> {
+  async function makeDue(pot: PotRow, dueCount = 1, interval = '1 minute'): Promise<Date> {
     await pool.query(
-      `UPDATE savings_pots SET next_due_at = now() - ($2::integer * interval '1 minute') WHERE id = $1`,
-      [pot.id, dueCount],
+      `UPDATE savings_pots SET next_due_at = now() - ($2::integer * $3::interval) WHERE id = $1`,
+      [pot.id, dueCount, interval],
     );
     return new Date(Date.now() + 1_000);
   }
@@ -135,6 +139,17 @@ describe.skipIf(!testDatabaseUrl)('savings pot ledger flows', () => {
     expect(BigInt(current!.balance_xaf)).toBe(1_000n);
     expect(await balance(walletId)).toBe(4_000n);
     expect((await getPotEvents(pool, userId, pot.id))[0]?.type).toBe('auto_save');
+  });
+
+  test('a scheduler run catches up no more than three overdue cycles', async () => {
+    await fundWallet(10_000n);
+    const pot = await makePot({ autoSave: true, amount: 1_000n, goal: 10_000n });
+    const now = await makeDue(pot, 5, '1 day');
+    await runSavingsScheduler(pool, silentLogger, now);
+    const current = await getPot(pool, userId, pot.id);
+    expect(current?.streak).toBe(3);
+    expect(BigInt(current!.balance_xaf)).toBe(3_000n);
+    expect((await getPotEvents(pool, userId, pot.id)).filter((event) => event.type === 'auto_save')).toHaveLength(3);
   });
 
   test('a missed cycle charges the configured penalty, capped by the wallet balance', async () => {

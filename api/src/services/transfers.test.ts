@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { Pool } from 'pg';
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 
 import { FakeRail } from '../rails/FakeRail.js';
 import { auditLedger } from '../audit.js';
@@ -43,7 +43,7 @@ describe.skipIf(!testDatabaseUrl)('FakeRail transfer flows', () => {
     adminPool = new Pool({ connectionString: testDatabaseUrl });
     await adminPool.query(`CREATE SCHEMA "${schemaName}"`);
     pool = new Pool({ connectionString: testDatabaseUrl, options: `-c search_path=${schemaName}` });
-    for (const migrationName of ['001_core.sql', '002_deposits.sql', '002_savings.sql', '003_transfers.sql', '004_sync.sql']) {
+    for (const migrationName of ['001_core.sql', '002_deposits.sql', '002_savings.sql', '003_transfers.sql', '004_sync.sql', '005_query_indexes.sql']) {
       await pool.query(await readFile(join(process.cwd(), 'migrations', migrationName), 'utf8'));
     }
   });
@@ -53,6 +53,10 @@ describe.skipIf(!testDatabaseUrl)('FakeRail transfer flows', () => {
     await pool?.end();
     if (schemaName) await adminPool?.query(`DROP SCHEMA "${schemaName}" CASCADE`);
     await adminPool?.end();
+  });
+
+  afterEach(async () => {
+    if (pool) expect(await auditLedger(pool, () => undefined)).toBe(true);
   });
 
   beforeEach(async () => {
@@ -239,6 +243,26 @@ describe.skipIf(!testDatabaseUrl)('FakeRail transfer flows', () => {
       [prepared.transaction.id],
     );
     expect(BigInt(refunds.rows[0]!.count)).toBe(1n);
+  });
+
+  test('MoMo collection failure stops before payout and leaves the payer unchanged', async () => {
+    const rail = new FakeRail();
+    // 1,075 + ceil(3.5%) = 1,113, which FakeRail rejects at collection.
+    const input = walletInput({
+      to: '237699999999',
+      recipientPhone: '237699999999',
+      recipientNetwork: 'orange',
+      amountXaf: 1_075n,
+      payWith: 'mtn',
+      payerPhone: '237670000000',
+    });
+    const prepared = await prepareTransfer(pool, input);
+    await startTransferRailAction(pool, rail, prepared.transaction, input);
+    const current = await loadTransfer(pool, prepared.transaction.id);
+    expect(current?.status).toBe('failed');
+    expect(current?.step).toBe('failed');
+    expect(rail.findReference(`${prepared.transaction.reference}-PAYOUT`)).toBeUndefined();
+    expect(await balance(senderWalletId)).toBe(100_000n);
   });
 
   test('MoMo transfer fails before collection when receiver float is insufficient', async () => {

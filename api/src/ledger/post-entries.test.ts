@@ -8,7 +8,7 @@ import { createServer } from 'node:http';
 
 import express from 'express';
 import { Pool, type PoolClient } from 'pg';
-import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { LedgerError, postEntries } from './post-entries.js';
 import { auditLedger } from '../audit.js';
@@ -46,7 +46,7 @@ describe.skipIf(!testDatabaseUrl)('PostgreSQL ledger integration', () => {
       connectionString: testDatabaseUrl,
       options: `-c search_path=${schemaName}`,
     });
-    for (const migrationName of ['001_core.sql', '002_deposits.sql', '002_savings.sql', '003_transfers.sql', '004_sync.sql']) {
+    for (const migrationName of ['001_core.sql', '002_deposits.sql', '002_savings.sql', '003_transfers.sql', '004_sync.sql', '005_query_indexes.sql']) {
       await testPool.query(await readFile(join(process.cwd(), 'migrations', migrationName), 'utf8'));
     }
   });
@@ -56,6 +56,10 @@ describe.skipIf(!testDatabaseUrl)('PostgreSQL ledger integration', () => {
     await testPool?.end();
     if (schemaName) await adminPool?.query(`DROP SCHEMA "${schemaName}" CASCADE`);
     await adminPool?.end();
+  });
+
+  afterEach(async () => {
+    if (testPool) expect(await auditLedger(testPool, () => undefined)).toBe(true);
   });
 
   beforeEach(async () => {

@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { Pool } from 'pg';
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 
 import { auditLedger } from '../audit.js';
 import { getSyncChanges, processSyncOps, validateSyncOps } from './sync.js';
@@ -44,7 +44,7 @@ describe.skipIf(!testDatabaseUrl)('retry-safe sync and cursors', () => {
     adminPool = new Pool({ connectionString: testDatabaseUrl });
     await adminPool.query(`CREATE SCHEMA "${schemaName}"`);
     pool = new Pool({ connectionString: testDatabaseUrl, options: `-c search_path=${schemaName}` });
-    for (const migrationName of ['001_core.sql', '002_deposits.sql', '002_savings.sql', '003_transfers.sql', '004_sync.sql']) {
+    for (const migrationName of ['001_core.sql', '002_deposits.sql', '002_savings.sql', '003_transfers.sql', '004_sync.sql', '005_query_indexes.sql']) {
       await pool.query(await readFile(join(process.cwd(), 'migrations', migrationName), 'utf8'));
     }
   });
@@ -54,6 +54,10 @@ describe.skipIf(!testDatabaseUrl)('retry-safe sync and cursors', () => {
     await pool?.end();
     if (schemaName) await adminPool?.query(`DROP SCHEMA "${schemaName}" CASCADE`);
     await adminPool?.end();
+  });
+
+  afterEach(async () => {
+    if (pool) expect(await auditLedger(pool, () => undefined)).toBe(true);
   });
 
   beforeEach(async () => {

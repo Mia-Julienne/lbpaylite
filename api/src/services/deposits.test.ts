@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import type { Pool, PoolClient, QueryResult } from 'pg';
 
 import { FakeRail } from '../rails/FakeRail.js';
@@ -97,6 +97,10 @@ function makeTestPool(transaction: DepositRow) {
 let testDb: ReturnType<typeof makeTestPool> | undefined;
 
 describe('deposit accounting', () => {
+  afterEach(async () => {
+    if (testDb) expect(await auditLedger(testDb.pool, () => undefined)).toBe(true);
+  });
+
   afterAll(async () => {
     if (testDb) expect(await auditLedger(testDb.pool, () => undefined)).toBe(true);
   });

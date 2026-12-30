@@ -17,7 +17,7 @@ if (databaseUrl) {
   beforeAll(async () => {
     await adminPool.query(`CREATE SCHEMA "${schemaName}"`);
     auditPool = new Pool({ connectionString: databaseUrl, options: `-c search_path=${schemaName}` });
-    for (const migrationName of ['001_core.sql', '002_deposits.sql', '002_savings.sql', '003_transfers.sql', '004_sync.sql']) {
+    for (const migrationName of ['001_core.sql', '002_deposits.sql', '002_savings.sql', '003_transfers.sql', '004_sync.sql', '005_query_indexes.sql']) {
       await auditPool.query(await readFile(join(process.cwd(), 'migrations', migrationName), 'utf8'));
     }
   });

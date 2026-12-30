@@ -71,7 +71,8 @@ export function createDepositsRouter(pool: Pool, config: AppConfig, rail: MoneyR
     requireAuth(config),
     moneyRateLimit,
     asyncHandler(async (request, response) => {
-      const key = request.get('Idempotency-Key');
+      const key = request.get('Idempotency-Key')?.trim();
+      if (!key) throw new ApiError(400, 'IDEMPOTENCY_KEY_REQUIRED', 'Idempotency-Key is required.');
       const idempotencyKey = z.string().uuid().safeParse(key);
       if (!idempotencyKey.success) {
         throw new ApiError(400, 'IDEMPOTENCY_KEY_INVALID', 'Idempotency-Key must be a UUID.');

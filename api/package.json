@@ -11,6 +11,9 @@
     "audit": "npm run build && node dist/audit.js",
     "verify:indexes": "npm run build && node dist/verify-indexes.js",
     "test": "vitest run",
+    "test:integration": "node scripts/require-test-database.mjs && vitest run src/integration/money-system.test.ts src/ledger/post-entries.test.ts src/services/deposits.test.ts src/services/transfers.test.ts src/services/savings.test.ts src/services/sync.test.ts",
+    "test:repeat": "npm run test:integration && npm run test:integration && npm run test:integration",
+    "coverage:money": "node scripts/require-test-database.mjs && vitest run --coverage src/integration/money-system.test.ts src/ledger/post-entries.test.ts src/services/deposits.test.ts src/services/transfers.test.ts src/services/savings.test.ts src/services/sync.test.ts && node scripts/money-coverage-summary.mjs",
     "test:sandbox": "node scripts/run-campay-sandbox-test.mjs",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit -p tsconfig.json"
@@ -34,6 +37,7 @@
     "@types/node-cron": "^3.0.11",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }

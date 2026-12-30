@@ -13,3 +13,4 @@ android/app/upload.jks
 .env
 api/node_modules/
 api/dist/
+api/coverage/
