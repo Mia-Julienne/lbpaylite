@@ -15,6 +15,11 @@ export class FakeRail implements MoneyRail {
     return [...this.transactions.values()].find((tx) => tx.externalReference === externalReference)?.railReference;
   }
 
+  async lookupByExternalReference(externalReference: string): Promise<{ railReference: string } | null> {
+    const railReference = this.findReference(externalReference);
+    return railReference ? { railReference } : null;
+  }
+
   detectNetwork(phone: string) {
     return detectCameroonNetwork(phone);
   }

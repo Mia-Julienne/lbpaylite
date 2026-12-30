@@ -19,6 +19,7 @@ export interface TransferInput {
   amountXaf: bigint;
   payWith: 'wallet' | MobileOperator;
   payerPhone?: string;
+  transactionKind?: 'withdrawal';
 }
 
 export interface TransferRow {
@@ -123,7 +124,7 @@ export async function prepareTransfer(pool: Pool, input: TransferInput): Promise
       }
       const fee = calculateTransferFee(input.amountXaf, 250n);
       const created = await insertTransaction(client, input, {
-        kind: 'momo_payout',
+        kind: input.transactionKind ?? 'momo_payout',
         status: 'pending',
         step: 'paying_out',
         feeXaf: fee,
@@ -375,7 +376,7 @@ export async function settleTransferPayout(
       [input.transactionId],
     );
     const tx = result.rows[0];
-    if (!tx || (tx.kind !== 'momo_payout' && tx.kind !== 'momo_to_momo')) {
+    if (!tx || (tx.kind !== 'momo_payout' && tx.kind !== 'withdrawal' && tx.kind !== 'momo_to_momo')) {
       await client.query('COMMIT');
       return 'already_done';
     }
@@ -431,7 +432,7 @@ export async function refundTransfer(pool: Pool, transactionId: string, errorCod
       [transactionId],
     );
     const tx = result.rows[0];
-    if (!tx || (tx.kind !== 'momo_payout' && tx.kind !== 'momo_to_momo')) {
+    if (!tx || (tx.kind !== 'momo_payout' && tx.kind !== 'withdrawal' && tx.kind !== 'momo_to_momo')) {
       await client.query('COMMIT');
       return 'already_done';
     }
@@ -482,7 +483,7 @@ export async function startTransferRailAction(
   _input?: Pick<TransferInput, 'recipientPhone' | 'payerPhone' | 'payWith'>,
 ): Promise<void> {
   if (transaction.status !== 'pending') return;
-  if (transaction.kind === 'momo_payout') {
+  if (transaction.kind === 'momo_payout' || transaction.kind === 'withdrawal') {
     if (!transaction.counterparty_phone) throw new Error('Transfer has no recipient phone.');
     if (transaction.payout_rail_reference || transaction.error_code) return;
     await markTransferUncertain(pool, transaction.id);
@@ -515,15 +516,54 @@ export async function startTransferRailAction(
 
 export async function reconcileTransfer(pool: Pool, rail: MoneyRail, transaction: TransferRow): Promise<TransferAdvanceResult> {
   if (transaction.status !== 'pending') return 'already_done';
-  if (transaction.kind === 'momo_payout') {
-    const railReference = transaction.payout_rail_reference ?? transaction.rail_reference;
-    if (!railReference) return 'pending';
+  if (transaction.kind === 'momo_payout' || transaction.kind === 'withdrawal') {
+    let railReference = transaction.payout_rail_reference ?? transaction.rail_reference;
+    if (!railReference && rail.lookupByExternalReference) {
+      const found = await rail.lookupByExternalReference(transaction.reference).catch(() => null);
+      if (found) {
+        railReference = found.railReference;
+        await saveTransferRailReference(pool, transaction.id, 'payout', railReference);
+      }
+    }
+    if (!railReference) {
+      if (!transaction.error_code && transaction.counterparty_phone) {
+        await callPayout(pool, rail, transaction, transaction.counterparty_phone, transaction.reference);
+        const latest = await loadTransfer(pool, transaction.id);
+        return latest?.status === 'success' ? 'settled' : latest?.status === 'failed' ? 'failed' : 'pending';
+      }
+      return 'pending';
+    }
     return reconcilePayout(pool, rail, transaction, railReference);
   }
   if (transaction.kind !== 'momo_to_momo') return 'already_done';
   if (transaction.step === 'collecting') {
-    const collectReference = transaction.collect_rail_reference;
-    if (!collectReference || transaction.error_code === 'RAIL_PENDING') return 'pending';
+    let collectReference = transaction.collect_rail_reference;
+    if (!collectReference && rail.lookupByExternalReference) {
+      const found = await rail.lookupByExternalReference(`${transaction.reference}-COLLECT`).catch(() => null);
+      if (found) {
+        collectReference = found.railReference;
+        await saveTransferRailReference(pool, transaction.id, 'collect', collectReference, transaction.collect_network ?? undefined);
+      }
+    }
+    if (!collectReference) {
+      if (transaction.error_code) return 'pending';
+      try {
+        await markTransferUncertain(pool, transaction.id);
+        const collected = await rail.collect({
+          amount: BigInt(transaction.amount_xaf) + BigInt(transaction.fee_xaf),
+          phone: transaction.payer_phone!,
+          description: 'LBPay Lite MoMo transfer',
+          externalReference: `${transaction.reference}-COLLECT`,
+        });
+        await saveTransferRailReference(pool, transaction.id, 'collect', collected.railReference, collected.operator, collected.ussdHint);
+      } catch (error) {
+        if (error instanceof RailRejectedError) await failMomoCollection(pool, transaction.id, error.errorCode);
+        else if (error instanceof RailPendingError) await markTransferUncertain(pool, transaction.id);
+        return 'pending';
+      }
+      const latest = await loadTransfer(pool, transaction.id);
+      return latest ? reconcileTransfer(pool, rail, latest) : 'pending';
+    }
     let status;
     try {
       status = await rail.status(collectReference);
@@ -551,8 +591,23 @@ export async function reconcileTransfer(pool: Pool, rail: MoneyRail, transaction
     return (await loadTransfer(pool, transaction.id))?.status === 'success' ? 'settled' : 'pending';
   }
   if (transaction.step === 'paying_out') {
-    const payoutReference = transaction.payout_rail_reference;
-    if (!payoutReference) return 'pending';
+    let payoutReference = transaction.payout_rail_reference;
+    if (!payoutReference && rail.lookupByExternalReference) {
+      const found = await rail.lookupByExternalReference(`${transaction.reference}-PAYOUT`).catch(() => null);
+      if (found) {
+        payoutReference = found.railReference;
+        await saveTransferRailReference(pool, transaction.id, 'payout', payoutReference);
+      }
+    }
+    if (!payoutReference) {
+      if (!transaction.error_code && transaction.counterparty_phone) {
+        const externalReference = `${transaction.reference}-PAYOUT`;
+        await callPayout(pool, rail, transaction, transaction.counterparty_phone, externalReference);
+        const latest = await loadTransfer(pool, transaction.id);
+        return latest?.status === 'success' ? 'settled' : latest?.status === 'failed' ? 'failed' : 'pending';
+      }
+      return 'pending';
+    }
     return reconcilePayout(pool, rail, transaction, payoutReference);
   }
   return 'pending';
@@ -606,12 +661,12 @@ async function reconcilePayout(
   });
 }
 
-export async function handleTransferWebhook(pool: Pool, rail: MoneyRail, webhook: WebhookResult): Promise<void> {
+export async function handleTransferWebhook(pool: Pool, webhook: WebhookResult): Promise<void> {
   const match = webhook.externalReference.match(/^(TXN_[A-Za-z0-9]{10})(?:-(COLLECT|PAYOUT))?$/);
   if (!match) throw new ApiError(404, 'TRANSACTION_NOT_FOUND', 'Transaction not found.');
   const phase = match[2]?.toLowerCase();
   const result = await pool.query<TransferRow>(
-    `SELECT ${selectTransfer} FROM transactions WHERE reference = $1 AND kind IN ('momo_payout', 'momo_to_momo')`,
+    `SELECT ${selectTransfer} FROM transactions WHERE reference = $1 AND kind IN ('momo_payout', 'withdrawal', 'momo_to_momo')`,
     [match[1]],
   );
   const tx = result.rows[0];
@@ -629,10 +684,7 @@ export async function handleTransferWebhook(pool: Pool, rail: MoneyRail, webhook
         amountXaf: webhook.amount,
         operator,
       });
-      if (transition === 'transitioned') {
-        const latest = await loadTransfer(pool, tx.id);
-        if (latest) await callPayout(pool, rail, latest, latest.counterparty_phone!, `${latest.reference}-PAYOUT`);
-      }
+      // The reconciliation worker starts the payout after this durable state transition.
     }
     return;
   }

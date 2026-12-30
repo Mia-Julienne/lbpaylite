@@ -37,6 +37,7 @@ export interface MoneyRail {
   status(
     railReference: string,
   ): Promise<{ status: RailStatus; errorCode?: string; amount?: bigint; operator?: MobileOperator }>;
+  lookupByExternalReference?(externalReference: string): Promise<{ railReference: string } | null>;
   verifyWebhook(request: Request): Promise<WebhookResult>;
   detectNetwork(phone: string): MobileOperator | null;
 }

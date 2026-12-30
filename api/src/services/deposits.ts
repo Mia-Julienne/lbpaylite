@@ -146,7 +146,8 @@ export async function settleDeposit(
       await client.query('COMMIT');
       return 'already_settled';
     }
-    if (transaction.status !== 'pending') {
+    const lateExpiredDeposit = transaction.status === 'failed' && transaction.error_code === 'DEPOSIT_EXPIRED';
+    if (transaction.status !== 'pending' && !lateExpiredDeposit) {
       await client.query('COMMIT');
       return 'not_pending';
     }

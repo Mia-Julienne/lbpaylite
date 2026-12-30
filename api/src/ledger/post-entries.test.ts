@@ -11,6 +11,7 @@ import { Pool, type PoolClient } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { LedgerError, postEntries } from './post-entries.js';
+import { auditLedger } from '../audit.js';
 import { loadConfig } from '../config.js';
 import { createAuthRouter } from '../routes/auth.js';
 import { createPinRouter } from '../routes/pin.js';
@@ -50,6 +51,7 @@ describe.skipIf(!testDatabaseUrl)('PostgreSQL ledger integration', () => {
   });
 
   afterAll(async () => {
+    if (testPool) expect(await auditLedger(testPool, () => undefined)).toBe(true);
     await testPool?.end();
     if (schemaName) await adminPool?.query(`DROP SCHEMA "${schemaName}" CASCADE`);
     await adminPool?.end();

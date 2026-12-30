@@ -8,6 +8,7 @@
     "build": "tsc -p tsconfig.json",
     "start": "npm run build && node dist/server.js",
     "migrate": "npm run build && node dist/migrate.js",
+    "audit": "npm run build && node dist/audit.js",
     "test": "vitest run",
     "test:sandbox": "node scripts/run-campay-sandbox-test.mjs",
     "test:watch": "vitest",

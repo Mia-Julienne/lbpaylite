@@ -62,6 +62,10 @@ export class CampayRail implements MoneyRail {
     return detectCameroonNetwork(phone);
   }
 
+  async lookupByExternalReference(externalReference: string): Promise<{ railReference: string } | null> {
+    return this.options.lookupByExternalReference(externalReference);
+  }
+
   async collect(input: CollectInput) {
     const operator = this.detectNetwork(input.phone);
     if (!operator) throw new Error('Unsupported or unrecognized Cameroon mobile operator');

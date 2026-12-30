@@ -8,6 +8,7 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 
 import { FakeRail } from '../rails/FakeRail.js';
+import { auditLedger } from '../audit.js';
 import { processDepositWebhook } from '../routes/deposits.js';
 import { ApiError } from '../errors.js';
 import {
@@ -48,6 +49,7 @@ describe.skipIf(!testDatabaseUrl)('FakeRail transfer flows', () => {
   });
 
   afterAll(async () => {
+    await auditLedger(pool, () => undefined);
     await pool?.end();
     if (schemaName) await adminPool?.query(`DROP SCHEMA "${schemaName}" CASCADE`);
     await adminPool?.end();

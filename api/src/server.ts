@@ -1,4 +1,5 @@
 import { Pool } from 'pg';
+import cron from 'node-cron';
 
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
@@ -6,7 +7,7 @@ import { logger } from './logger.js';
 import { CampayRail } from './rails/CampayRail.js';
 import { FakeRail } from './rails/FakeRail.js';
 import type { MoneyRail } from './rails/MoneyRail.js';
-import { expireOverdueDeposits } from './services/deposits.js';
+import { runReconciliationJob } from './services/reconciliation.js';
 
 const config = loadConfig();
 const pool = new Pool({ connectionString: config.DATABASE_URL });
@@ -18,16 +19,23 @@ const rail: MoneyRail =
         password: config.CAMPAY_PASSWORD!,
         webhookKey: config.CAMPAY_WEBHOOK_KEY!,
         markPending: async (externalReference) => {
+          const baseReference = externalReference.replace(/-(COLLECT|PAYOUT)$/, '');
           await pool.query(
-            `UPDATE transactions SET status = 'pending', step = 'collecting', updated_at = now()
-              WHERE reference = $1 AND kind = 'deposit' AND status = 'pending'`,
-            [externalReference],
+            `UPDATE transactions SET status = 'pending',
+                    step = CASE WHEN kind = 'deposit' THEN 'collecting' ELSE step END,
+                    updated_at = now()
+              WHERE reference = $1 AND status = 'pending'`,
+            [baseReference],
           );
         },
         lookupByExternalReference: async (externalReference) => {
+          const match = externalReference.match(/^(TXN_[A-Za-z0-9]{10})(?:-(COLLECT|PAYOUT))?$/);
+          if (!match) return null;
+          const column = match[2] === 'COLLECT' ? 'collect_rail_reference'
+            : match[2] === 'PAYOUT' ? 'payout_rail_reference' : 'rail_reference';
           const result = await pool.query<{ rail_reference: string | null }>(
-            `SELECT rail_reference FROM transactions WHERE reference = $1 AND kind = 'deposit'`,
-            [externalReference],
+            `SELECT COALESCE(${column}, rail_reference) AS rail_reference FROM transactions WHERE reference = $1`,
+            [match[1]],
           );
           const railReference = result.rows[0]?.rail_reference;
           return railReference ? { railReference } : null;
@@ -48,19 +56,18 @@ const rail: MoneyRail =
       })
     : new FakeRail();
 const app = createApp({ pool, config, logger, rail });
-const expirationTimer = setInterval(() => {
-  void expireOverdueDeposits(pool).catch((error: unknown) => {
-    logger.error({ errorName: error instanceof Error ? error.name : 'UnknownError' }, 'deposit expiration job failed');
+const reconciliationTask = cron.schedule('* * * * *', () => {
+  void runReconciliationJob(pool, rail, logger).catch((error: unknown) => {
+    logger.error({ errorName: error instanceof Error ? error.name : 'UnknownError' }, 'reconciliation job failed');
   });
-}, 60_000);
-expirationTimer.unref();
+});
 const server = app.listen(config.PORT, () => {
   logger.info({ port: config.PORT }, 'API listening');
 });
 
 async function shutdown(signal: string): Promise<void> {
   logger.info({ signal }, 'shutting down API');
-  clearInterval(expirationTimer);
+  reconciliationTask.stop();
   server.close(async (error) => {
     if (error) logger.error({ error }, 'HTTP server close failed');
     await pool.end();

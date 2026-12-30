@@ -8,7 +8,10 @@ import { accessSubject, requireAuth } from '../middleware/require-auth.js';
 import { RailPendingError, RailRejectedError, type MoneyRail } from '../rails/MoneyRail.js';
 import { normalizeCameroonPhone } from '../rails/operator-prefixes.js';
 import type { Request } from 'express';
-import { handleTransferWebhook, loadTransfer, reconcileTransfer } from '../services/transfers.js';
+import { createHash } from 'node:crypto';
+import type { Logger } from 'pino';
+import { loadTransfer, reconcileTransfer } from '../services/transfers.js';
+import { settleTransaction } from '../services/settlement.js';
 import { serializeTransfer } from './transfers.js';
 import {
   calculateDepositFee,
@@ -60,7 +63,7 @@ async function readTransaction(pool: Pool, id: string, userId: string): Promise<
   return transaction;
 }
 
-export function createDepositsRouter(pool: Pool, config: AppConfig, rail: MoneyRail): Router {
+export function createDepositsRouter(pool: Pool, config: AppConfig, rail: MoneyRail, logger?: Logger): Router {
   const router = Router();
   router.post(
     '/deposits',
@@ -136,7 +139,7 @@ export function createDepositsRouter(pool: Pool, config: AppConfig, rail: MoneyR
       if (transaction.kind !== 'deposit') {
         const transfer = await loadTransfer(pool, id);
         if (!transfer) throw new ApiError(404, 'TRANSACTION_NOT_FOUND', 'Transaction not found.');
-        if (transfer.kind === 'momo_payout' || transfer.kind === 'momo_to_momo') {
+        if (transfer.kind === 'momo_payout' || transfer.kind === 'withdrawal' || transfer.kind === 'momo_to_momo') {
           await reconcileTransfer(pool, rail, transfer);
         }
         const current = (await loadTransfer(pool, id)) ?? transfer;
@@ -144,29 +147,46 @@ export function createDepositsRouter(pool: Pool, config: AppConfig, rail: MoneyR
         return;
       }
 
-      await expirePendingDeposit(pool, id);
-      transaction = await readTransaction(pool, id, userId);
-      if (transaction.status === 'pending' && transaction.rail_reference) {
+      const mayStillSettle = transaction.status === 'pending' ||
+        (transaction.status === 'failed' && transaction.error_code === 'DEPOSIT_EXPIRED');
+      if (mayStillSettle) {
+        let railReference = transaction.rail_reference;
+        if (!railReference && rail.lookupByExternalReference) {
+          const found = await rail.lookupByExternalReference(transaction.reference).catch(() => null);
+          railReference = found?.railReference ?? null;
+          if (railReference) {
+            await pool.query(
+              `UPDATE transactions SET rail_reference = COALESCE(rail_reference, $2), updated_at = now()
+                WHERE id = $1`,
+              [transaction.id, railReference],
+            );
+          }
+        }
+        if (railReference) {
         let railStatus;
         try {
-          railStatus = await rail.status(transaction.rail_reference);
+          railStatus = await rail.status(railReference);
         } catch {
           // A failed status lookup must not turn a pending deposit into a failed one.
-          response.json(serialize(transaction));
-          return;
+          railStatus = undefined;
         }
-        if (railStatus.status === 'success' && railStatus.amount !== undefined) {
-          await settleDeposit(pool, {
-            transactionId: transaction.id,
-            railReference: transaction.rail_reference,
-            amountXaf: railStatus.amount,
-              operator: railStatus.operator,
+        if (railStatus?.status === 'success' && railStatus.amount !== undefined) {
+          await settleTransaction(pool, rail, {
+            railReference,
+            externalReference: transaction.reference,
+            status: 'success',
+            amount: railStatus.amount,
+            ...(railStatus.operator ? { operator: railStatus.operator } : {}),
           });
-        } else if (railStatus.status === 'failed') {
+        } else if (railStatus?.status === 'failed') {
           await markDepositFailed(pool, transaction.id, railStatus.errorCode ?? 'RAIL_FAILED');
         }
-        transaction = await readTransaction(pool, id, userId);
+        }
+        if (transaction.status === 'pending') await expirePendingDeposit(pool, id);
+      } else if (transaction.status === 'pending') {
+        await expirePendingDeposit(pool, id);
       }
+      transaction = await readTransaction(pool, id, userId);
       response.json(serialize(transaction));
     }),
   );
@@ -174,8 +194,16 @@ export function createDepositsRouter(pool: Pool, config: AppConfig, rail: MoneyR
   router.post(
     '/webhooks/campay',
     asyncHandler(async (request, response) => {
-      await processDepositWebhook(pool, rail, request);
+      const accepted = await verifyAndRecordWebhook(pool, rail, request);
       response.status(200).json({ received: true });
+      if (accepted) {
+        void settleRecordedWebhook(pool, rail, accepted).catch(async (error: unknown) => {
+          logger?.error(
+            { reference: accepted.webhook.externalReference, errorName: error instanceof Error ? error.name : 'UnknownError' },
+            'Campay webhook settlement deferred to reconciliation',
+          );
+        });
+      }
     }),
   );
 
@@ -183,33 +211,45 @@ export function createDepositsRouter(pool: Pool, config: AppConfig, rail: MoneyR
 }
 
 export async function processDepositWebhook(pool: Pool, rail: MoneyRail, request: Request): Promise<void> {
-  let webhook;
+  const accepted = await verifyAndRecordWebhook(pool, rail, request);
+  if (accepted) await settleRecordedWebhook(pool, rail, accepted);
+}
+
+interface AcceptedWebhook {
+  eventId: string;
+  webhook: Awaited<ReturnType<MoneyRail['verifyWebhook']>>;
+}
+
+async function verifyAndRecordWebhook(pool: Pool, rail: MoneyRail, request: Request): Promise<AcceptedWebhook | null> {
+  let webhook: AcceptedWebhook['webhook'];
   try {
     webhook = await rail.verifyWebhook(request);
   } catch {
     throw new ApiError(401, 'WEBHOOK_INVALID', 'Webhook signature or transaction details are invalid.');
   }
-  const baseReference = webhook.externalReference.replace(/-(COLLECT|PAYOUT)$/, '');
-  const result = await pool.query<Pick<DepositRow, 'id'>>(
-    `SELECT id FROM transactions WHERE reference = $1 AND kind = 'deposit'`,
-    [baseReference],
+  const eventId = createHash('sha256')
+    .update(JSON.stringify([
+      webhook.railReference,
+      webhook.externalReference,
+      webhook.status,
+      webhook.amount.toString(),
+      webhook.operator ?? null,
+    ]))
+    .digest('hex');
+  const inserted = await pool.query<{ id: string }>(
+    `INSERT INTO webhook_events (id) VALUES ($1)
+     ON CONFLICT (id) DO NOTHING RETURNING id`,
+    [eventId],
   );
-  const transaction = result.rows[0];
-  if (!transaction) {
-    await handleTransferWebhook(pool, rail, webhook);
-    return;
-  }
-  if (webhook.externalReference !== baseReference) {
-    throw new ApiError(401, 'WEBHOOK_INVALID', 'Webhook external reference is invalid.');
-  }
-  if (webhook.status === 'success') {
-    await settleDeposit(pool, {
-      transactionId: transaction.id,
-      railReference: webhook.railReference,
-      amountXaf: webhook.amount,
-      operator: webhook.operator,
-    });
-  } else if (webhook.status === 'failed') {
-    await markDepositFailed(pool, transaction.id, 'RAIL_FAILED');
+  if (inserted.rows.length === 0) return null;
+  return { eventId, webhook };
+}
+
+async function settleRecordedWebhook(pool: Pool, rail: MoneyRail, accepted: AcceptedWebhook): Promise<void> {
+  try {
+    await settleTransaction(pool, rail, accepted.webhook);
+  } catch (error) {
+    await pool.query('DELETE FROM webhook_events WHERE id = $1', [accepted.eventId]).catch(() => undefined);
+    throw error;
   }
 }
