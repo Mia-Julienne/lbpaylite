@@ -10,6 +10,7 @@ import 'dev/dev_seeder.dart';
 import 'dev/preview_page.dart';
 import 'features/balance/balance_screen.dart';
 import 'features/history/history_screen.dart';
+import 'features/pay_link/pay_link_screen.dart';
 import 'features/placeholder/placeholder_screen.dart';
 import 'preview_database_stub.dart'
     if (dart.library.js_interop) 'preview/database_preview.dart'
@@ -41,7 +42,7 @@ class MyApp extends StatelessWidget {
         '/': (_) => const BalanceScreen(),
         '/history': (_) => const HistoryScreen(),
         '/send': (_) => const PlaceholderScreen(title: 'Send money'),
-        '/pay-link': (_) => const PlaceholderScreen(title: 'Pay Link'),
+        '/pay-link': (_) => const PayLinkScreen(),
         '/add-money': (_) => const PlaceholderScreen(title: 'Add money'),
         '/withdraw': (_) => const PlaceholderScreen(title: 'Withdraw'),
         '/savings': (_) => const PlaceholderScreen(title: 'Savings'),

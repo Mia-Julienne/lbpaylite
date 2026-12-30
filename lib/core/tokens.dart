@@ -87,6 +87,50 @@ abstract final class AppTokens {
   static const historyListGap = 8.0;
   static const historyPageSize = 30;
 
+  static const payLinkBodyVerticalPadding = 13.0;
+  static const payLinkBodyGap = 20.0;
+  static const payLinkQrCardWidth = 256.0;
+  static const payLinkQrCardHorizontalPadding = 27.0;
+  static const payLinkQrCardVerticalPadding = 32.0;
+  static const payLinkQrCardRadius = 14.0;
+  static const payLinkQrSize = 200.0;
+  static const payLinkBorderWidth = 1.0;
+  static const payLinkFieldHeight = 48.0;
+  static const payLinkFieldRadius = 8.0;
+  static const payLinkFieldHorizontalPadding = 24.0;
+  static const payLinkFieldVerticalPadding = 12.0;
+  static const payLinkIconSize = 24.0;
+  static const payLinkFieldGap = 10.0;
+  static const payLinkButtonGap = 12.0;
+  static const payLinkPanelTopMargin = 64.0;
+  static const copyToastTop = 82.0;
+  static const copyToastSide = 20.0;
+  static const copyToastHeight = 48.0;
+  static const copyToastRadius = 10.0;
+  static const copyToastPadding = 16.0;
+  static const copyToastDuration = Duration(seconds: 2);
+
+  static const pinTitle = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 20,
+    height: 28 / 20,
+    fontWeight: FontWeight.bold,
+  );
+  static const pinCellSize = 48.0;
+  static const pinCellRadius = 10.0;
+  static const pinCellBorderWidth = 1.0;
+  static const pinCellGap = 8.0;
+  static const pinKeyHeight = 48.0;
+  static const pinKeyRadius = 10.0;
+  static const pinKeypadGap = 8.0;
+  static const pinSubmitWidth = 101.0;
+  static const pinSubmitRadius = 8.0;
+  static const pinSubmitOpacityDisabled = 0.2;
+
+  static const sharePreviewRadius = 12.0;
+  static const sharePreviewPadding = 12.0;
+  static const sharePreviewGap = 4.0;
+
   static const appButtonHeight = 48.0;
   static const appButtonRadius = 8.0;
   static const appButtonHorizontalPadding = 24.0;
