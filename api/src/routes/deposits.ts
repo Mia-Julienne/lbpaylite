@@ -8,6 +8,8 @@ import { accessSubject, requireAuth } from '../middleware/require-auth.js';
 import { RailPendingError, RailRejectedError, type MoneyRail } from '../rails/MoneyRail.js';
 import { normalizeCameroonPhone } from '../rails/operator-prefixes.js';
 import type { Request } from 'express';
+import { handleTransferWebhook, loadTransfer, reconcileTransfer } from '../services/transfers.js';
+import { serializeTransfer } from './transfers.js';
 import {
   calculateDepositFee,
   createPendingDeposit,
@@ -132,7 +134,13 @@ export function createDepositsRouter(pool: Pool, config: AppConfig, rail: MoneyR
       const userId = accessSubject(request);
       let transaction = await readTransaction(pool, id, userId);
       if (transaction.kind !== 'deposit') {
-        response.json(serialize(transaction));
+        const transfer = await loadTransfer(pool, id);
+        if (!transfer) throw new ApiError(404, 'TRANSACTION_NOT_FOUND', 'Transaction not found.');
+        if (transfer.kind === 'momo_payout' || transfer.kind === 'momo_to_momo') {
+          await reconcileTransfer(pool, rail, transfer);
+        }
+        const current = (await loadTransfer(pool, id)) ?? transfer;
+        response.json(serializeTransfer(current));
         return;
       }
 
@@ -181,12 +189,19 @@ export async function processDepositWebhook(pool: Pool, rail: MoneyRail, request
   } catch {
     throw new ApiError(401, 'WEBHOOK_INVALID', 'Webhook signature or transaction details are invalid.');
   }
+  const baseReference = webhook.externalReference.replace(/-(COLLECT|PAYOUT)$/, '');
   const result = await pool.query<Pick<DepositRow, 'id'>>(
     `SELECT id FROM transactions WHERE reference = $1 AND kind = 'deposit'`,
-    [webhook.externalReference],
+    [baseReference],
   );
   const transaction = result.rows[0];
-  if (!transaction) throw new ApiError(404, 'TRANSACTION_NOT_FOUND', 'Transaction not found.');
+  if (!transaction) {
+    await handleTransferWebhook(pool, rail, webhook);
+    return;
+  }
+  if (webhook.externalReference !== baseReference) {
+    throw new ApiError(401, 'WEBHOOK_INVALID', 'Webhook external reference is invalid.');
+  }
   if (webhook.status === 'success') {
     await settleDeposit(pool, {
       transactionId: transaction.id,

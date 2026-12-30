@@ -33,11 +33,17 @@ const rail: MoneyRail =
           return railReference ? { railReference } : null;
         },
         expectedAmount: async (externalReference) => {
-          const result = await pool.query<{ amount_xaf: string }>(
-            `SELECT amount_xaf::text FROM transactions WHERE reference = $1 AND kind = 'deposit'`,
-            [externalReference],
+          const match = externalReference.match(/^(TXN_[A-Za-z0-9]{10})(?:-(COLLECT|PAYOUT))?$/);
+          if (!match) return null;
+          const result = await pool.query<{ amount_xaf: string; fee_xaf: string; kind: string }>(
+            `SELECT amount_xaf::text, fee_xaf::text, kind FROM transactions WHERE reference = $1`,
+            [match[1]],
           );
-          return result.rows[0] ? BigInt(result.rows[0].amount_xaf) : null;
+          const row = result.rows[0];
+          if (!row) return null;
+          return row.kind === 'momo_to_momo' && match[2] === 'COLLECT'
+            ? BigInt(row.amount_xaf) + BigInt(row.fee_xaf)
+            : BigInt(row.amount_xaf);
         },
       })
     : new FakeRail();

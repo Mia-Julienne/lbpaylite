@@ -1,20 +1,33 @@
 import type { Request } from 'express';
 import type { CollectInput, MoneyRail, PayoutInput, RailStatus, WebhookResult } from './MoneyRail.js';
+import { RailPendingError } from './MoneyRail.js';
 import { detectCameroonNetwork, normalizeCameroonPhone } from './operator-prefixes.js';
 
 export class FakeRail implements MoneyRail {
   private readonly transactions = new Map<string, WebhookResult & { errorCode?: string }>();
+  private readonly timeoutNext = new Set<'collect' | 'payout'>();
+
+  simulateTimeoutOnce(operation: 'collect' | 'payout'): void {
+    this.timeoutNext.add(operation);
+  }
+
+  findReference(externalReference: string): string | undefined {
+    return [...this.transactions.values()].find((tx) => tx.externalReference === externalReference)?.railReference;
+  }
 
   detectNetwork(phone: string) {
     return detectCameroonNetwork(phone);
   }
 
   async collect(input: CollectInput) {
-    return this.create(input, 'collect');
+    const result = this.create(input, 'collect');
+    if (this.timeoutNext.delete('collect')) throw new RailPendingError(input.externalReference);
+    return result;
   }
 
   async payout(input: PayoutInput): Promise<{ railReference: string }> {
     const result = this.create(input, 'payout');
+    if (this.timeoutNext.delete('payout')) throw new RailPendingError(input.externalReference);
     return { railReference: result.railReference };
   }
 
