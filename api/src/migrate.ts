@@ -24,13 +24,28 @@ async function migrate(): Promise<void> {
     const files = (await readdir(directory))
       .filter((file) => /^\d+_[a-z0-9_-]+\.sql$/i.test(file))
       .sort();
+    const visitedLegacyVersions = new Set<string>();
     for (const file of files) {
-      const version = file.slice(0, file.indexOf('_'));
+      const legacyVersion = file.slice(0, file.indexOf('_'));
+      const version = file.slice(0, -'.sql'.length);
+      const isFirstForLegacyVersion = !visitedLegacyVersions.has(legacyVersion);
+      visitedLegacyVersions.add(legacyVersion);
       const applied = await client.query(
         'SELECT 1 FROM schema_migrations WHERE version = $1',
         [version],
       );
       if (applied.rowCount) continue;
+
+      if (isFirstForLegacyVersion) {
+        const legacyApplied = await client.query(
+          'SELECT 1 FROM schema_migrations WHERE version = $1',
+          [legacyVersion],
+        );
+        if (legacyApplied.rowCount) {
+          await client.query('INSERT INTO schema_migrations (version) VALUES ($1) ON CONFLICT DO NOTHING', [version]);
+          continue;
+        }
+      }
 
       const sql = await readFile(join(directory, file), 'utf8');
       await client.query(sql);

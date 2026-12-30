@@ -9,6 +9,8 @@ export const outgoingTransactionKinds = [
   'wallet_transfer',
   'momo_payout',
   'momo_to_momo',
+  'pot_deposit',
+  'pot_penalty',
 ] as const;
 
 /** Call inside the money operation's transaction before recording its outgoing transaction. */

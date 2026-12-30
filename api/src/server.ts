@@ -8,6 +8,7 @@ import { CampayRail } from './rails/CampayRail.js';
 import { FakeRail } from './rails/FakeRail.js';
 import type { MoneyRail } from './rails/MoneyRail.js';
 import { runReconciliationJob } from './services/reconciliation.js';
+import { runSavingsScheduler } from './services/savings.js';
 
 const config = loadConfig();
 const pool = new Pool({ connectionString: config.DATABASE_URL });
@@ -61,6 +62,11 @@ const reconciliationTask = cron.schedule('* * * * *', () => {
     logger.error({ errorName: error instanceof Error ? error.name : 'UnknownError' }, 'reconciliation job failed');
   });
 });
+const savingsTask = cron.schedule('*/5 * * * *', () => {
+  void runSavingsScheduler(pool, logger).catch((error: unknown) => {
+    logger.error({ errorName: error instanceof Error ? error.name : 'UnknownError' }, 'savings scheduler job failed');
+  });
+}, { timezone: 'Africa/Douala' });
 const server = app.listen(config.PORT, () => {
   logger.info({ port: config.PORT }, 'API listening');
 });
@@ -68,6 +74,7 @@ const server = app.listen(config.PORT, () => {
 async function shutdown(signal: string): Promise<void> {
   logger.info({ signal }, 'shutting down API');
   reconciliationTask.stop();
+  savingsTask.stop();
   server.close(async (error) => {
     if (error) logger.error({ error }, 'HTTP server close failed');
     await pool.end();
