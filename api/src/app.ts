@@ -1,6 +1,5 @@
-import cors from 'cors';
+import { randomUUID } from 'node:crypto';
 import express, { type Express } from 'express';
-import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import type { Pool } from 'pg';
 import type { Logger } from 'pino';
@@ -27,29 +26,32 @@ export function createApp(dependencies: {
   const app = express();
 
   app.disable('x-powered-by');
+  // Render terminates TLS at its proxy. Trust the first proxy hop so req.secure
+  // reflects the original client connection and rate limits see the client IP.
+  app.set('trust proxy', 1);
   app.use(helmet());
-  if (dependencies.config.CORS_ORIGIN) {
-    app.use(cors({ origin: dependencies.config.CORS_ORIGIN }));
-  }
-  app.use(express.json({ limit: '32kb' }));
-  app.use(
-    rateLimit({
-      windowMs: 60_000,
-      limit: 120,
-      standardHeaders: 'draft-8',
-      legacyHeaders: false,
-      handler: (_request, response) => {
-        response.status(429).json({
-          error: { code: 'RATE_LIMITED', message: 'Too many requests.' },
-        });
-      },
-    }),
-  );
+  app.use((request, response, next) => {
+    const requestId = randomUUID();
+    response.setHeader('X-Request-Id', requestId);
+    response.locals.requestId = requestId;
+    next();
+  });
+  app.use((request, response, next) => {
+    if (process.env.NODE_ENV === 'production' && request.path !== '/health' && !request.secure) {
+      response.status(426).json({
+        error: { code: 'HTTPS_REQUIRED', message: 'Use HTTPS to connect to this service.' },
+      });
+      return;
+    }
+    next();
+  });
+  app.use(express.json({ limit: '10kb' }));
   app.use((request, response, next) => {
     const started = process.hrtime.bigint();
     response.once('finish', () => {
       dependencies.logger.info(
         {
+          requestId: response.locals.requestId,
           method: request.method,
           path: request.path,
           statusCode: response.statusCode,

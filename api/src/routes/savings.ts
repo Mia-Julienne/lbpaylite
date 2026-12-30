@@ -5,6 +5,7 @@ import { z } from 'zod';
 import type { AppConfig } from '../config.js';
 import { ApiError } from '../errors.js';
 import { accessSubject, requireAuth } from '../middleware/require-auth.js';
+import { moneyRateLimit } from '../middleware/rate-limits.js';
 import { createRequirePin } from '../services/pin-verification.js';
 import {
   collectPot,
@@ -89,36 +90,42 @@ export function createSavingsRouter(pool: Pool, config: AppConfig): Router {
     response.json(pot);
   }));
 
-  router.post('/pots/:id/deposit', authenticated, asyncHandler(async (request, response) => {
-    await requirePin(request);
+  router.post('/pots/:id/deposit', authenticated, moneyRateLimit, asyncHandler(async (request, response) => {
     const input = depositSchema.parse(request.body);
+    const potId = potIdFrom(request);
+    const idempotencyKey = requireIdempotencyKey(request);
+    await requirePin(request);
     const result = await depositIntoPot(pool, {
       userId: accessSubject(request),
-      potId: potIdFrom(request),
-      idempotencyKey: requireIdempotencyKey(request),
+      potId,
+      idempotencyKey,
       amountXaf: BigInt(input.amount),
     });
     response.status(200).json(result);
   }));
 
-  router.post('/pots/:id/collect', authenticated, asyncHandler(async (request, response) => {
-    await requirePin(request);
+  router.post('/pots/:id/collect', authenticated, moneyRateLimit, asyncHandler(async (request, response) => {
     pinSchema.parse(request.body);
+    const potId = potIdFrom(request);
+    const idempotencyKey = requireIdempotencyKey(request);
+    await requirePin(request);
     const result = await collectPot(pool, {
       userId: accessSubject(request),
-      potId: potIdFrom(request),
-      idempotencyKey: requireIdempotencyKey(request),
+      potId,
+      idempotencyKey,
     });
     response.status(200).json(result);
   }));
 
-  router.post('/pots/:id/quit', authenticated, asyncHandler(async (request, response) => {
-    await requirePin(request);
+  router.post('/pots/:id/quit', authenticated, moneyRateLimit, asyncHandler(async (request, response) => {
     pinSchema.parse(request.body);
+    const potId = potIdFrom(request);
+    const idempotencyKey = requireIdempotencyKey(request);
+    await requirePin(request);
     const result = await quitPot(pool, {
       userId: accessSubject(request),
-      potId: potIdFrom(request),
-      idempotencyKey: requireIdempotencyKey(request),
+      potId,
+      idempotencyKey,
     });
     response.status(200).json(result);
   }));

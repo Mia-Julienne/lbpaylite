@@ -5,6 +5,7 @@ import { z } from 'zod';
 import type { AppConfig } from '../config.js';
 import { ApiError } from '../errors.js';
 import { accessSubject, requireAuth } from '../middleware/require-auth.js';
+import { moneyRateLimit } from '../middleware/rate-limits.js';
 import { RailPendingError, RailRejectedError, type MoneyRail } from '../rails/MoneyRail.js';
 import { normalizeCameroonPhone } from '../rails/operator-prefixes.js';
 import type { Request } from 'express';
@@ -68,6 +69,7 @@ export function createDepositsRouter(pool: Pool, config: AppConfig, rail: MoneyR
   router.post(
     '/deposits',
     requireAuth(config),
+    moneyRateLimit,
     asyncHandler(async (request, response) => {
       const key = request.get('Idempotency-Key');
       const idempotencyKey = z.string().uuid().safeParse(key);
@@ -194,6 +196,8 @@ export function createDepositsRouter(pool: Pool, config: AppConfig, rail: MoneyR
   router.post(
     '/webhooks/campay',
     asyncHandler(async (request, response) => {
+      z.record(z.string(), z.unknown()).parse(request.body);
+      z.record(z.string(), z.union([z.string(), z.array(z.string())])).parse(request.query);
       const accepted = await verifyAndRecordWebhook(pool, rail, request);
       response.status(200).json({ received: true });
       if (accepted) {

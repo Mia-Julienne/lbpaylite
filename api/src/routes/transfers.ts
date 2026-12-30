@@ -5,6 +5,7 @@ import { z } from 'zod';
 import type { AppConfig } from '../config.js';
 import { ApiError } from '../errors.js';
 import { accessSubject, requireAuth } from '../middleware/require-auth.js';
+import { moneyRateLimit } from '../middleware/rate-limits.js';
 import { createRequirePin } from '../services/pin-verification.js';
 import { normalizeCameroonPhone } from '../rails/operator-prefixes.js';
 import type { MoneyRail } from '../rails/MoneyRail.js';
@@ -52,13 +53,14 @@ export function createTransfersRouter(pool: Pool, config: AppConfig, rail: Money
   router.post(
     '/transfers',
     requireAuth(config),
+    moneyRateLimit,
     asyncHandler(async (request, response) => {
-      if (request.body?.payWith === 'wallet') await requirePin(request);
       const input = bodySchema.parse(request.body);
       const idempotencyKey = request.get('Idempotency-Key')?.trim();
       if (!idempotencyKey || idempotencyKey.length > 128) {
         throw new ApiError(400, 'IDEMPOTENCY_KEY_REQUIRED', 'Idempotency-Key is required.');
       }
+      if (input.payWith === 'wallet') await requirePin(request);
 
       const recipientHandle = input.to.startsWith('@') ? input.to.slice(1).toLowerCase() : undefined;
       let recipientPhone: string | undefined;

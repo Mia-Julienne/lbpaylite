@@ -5,6 +5,7 @@ import { z } from 'zod';
 import type { AppConfig } from '../config.js';
 import { ApiError } from '../errors.js';
 import { accessSubject, requireAuth } from '../middleware/require-auth.js';
+import { moneyRateLimit } from '../middleware/rate-limits.js';
 import type { MoneyRail, MobileOperator } from '../rails/MoneyRail.js';
 import { normalizeCameroonPhone } from '../rails/operator-prefixes.js';
 import { createRequirePin } from '../services/pin-verification.js';
@@ -27,13 +28,13 @@ function asyncHandler(handler: RequestHandler): RequestHandler {
 export function createWithdrawalsRouter(pool: Pool, config: AppConfig, rail: MoneyRail): Router {
   const router = Router();
   const requirePin = createRequirePin(pool);
-  router.post('/withdrawals', requireAuth(config), asyncHandler(async (request, response) => {
-    await requirePin(request);
+  router.post('/withdrawals', requireAuth(config), moneyRateLimit, asyncHandler(async (request, response) => {
     const input = withdrawalSchema.parse(request.body);
     const idempotencyKey = request.get('Idempotency-Key')?.trim();
     if (!idempotencyKey || idempotencyKey.length > 128) {
       throw new ApiError(400, 'IDEMPOTENCY_KEY_REQUIRED', 'Idempotency-Key is required.');
     }
+    await requirePin(request);
     let phone: string;
     try {
       phone = normalizeCameroonPhone(input.phone);

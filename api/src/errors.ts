@@ -16,6 +16,12 @@ export class ApiError extends Error {
 
 export function createErrorHandler(logger: Logger): ErrorRequestHandler {
   return (error, _request, response, _next) => {
+    if (error && typeof error === 'object' && 'status' in error && (error as { status?: unknown }).status === 413) {
+      response.status(413).json({
+        error: { code: 'BODY_TOO_LARGE', message: 'Request body must be 10 KB or smaller.' },
+      });
+      return;
+    }
     if (error instanceof ApiError) {
       response.status(error.status).json({
         error: {
@@ -43,6 +49,7 @@ export function createErrorHandler(logger: Logger): ErrorRequestHandler {
 
     logger.error(
       {
+        requestId: response.locals.requestId,
         errorName: error instanceof Error ? error.name : 'UnknownError',
         errorCode:
           error && typeof error === 'object' && 'code' in error

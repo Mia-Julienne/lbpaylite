@@ -18,10 +18,6 @@ const envSchema = z
     SMTP_USER: z.string().optional(),
     SMTP_PASSWORD: z.string().optional(),
     SMTP_FROM: z.string().optional(),
-    CORS_ORIGIN: z.preprocess(
-      (value) => (value === '' ? undefined : value),
-      z.string().url().optional(),
-    ),
   })
   .superRefine((value, context) => {
     if (value.RAIL === 'campay') {

@@ -1,5 +1,6 @@
 import { Router, type RequestHandler } from 'express';
 import type { Pool } from 'pg';
+import { z } from 'zod';
 
 import type { AppConfig } from '../config.js';
 import { requireAuth } from '../middleware/require-auth.js';
@@ -19,6 +20,7 @@ export function createPinRouter(pool: Pool, config: AppConfig): Router {
     '/verify',
     requireAuth(config),
     asyncHandler(async (request, response) => {
+      z.object({ pin: z.string().regex(/^\d{4}$/) }).strict().parse(request.body);
       await requirePin(request);
       response.json({ verified: true });
     }),

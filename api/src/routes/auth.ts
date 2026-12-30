@@ -1,7 +1,6 @@
 import { createHmac, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 
 import { Router, type RequestHandler } from 'express';
-import rateLimit from 'express-rate-limit';
 import jwt from 'jsonwebtoken';
 import nodemailer from 'nodemailer';
 import type { Pool, PoolClient } from 'pg';
@@ -11,6 +10,7 @@ import type { AppConfig } from '../config.js';
 import { ApiError } from '../errors.js';
 import { hashSecret, verifySecret } from '../security/secret-hash.js';
 import { requireAuth, signupSubject } from '../middleware/require-auth.js';
+import { loginRateLimit } from '../middleware/rate-limits.js';
 
 const signupSchema = z.object({
   email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
@@ -144,20 +144,6 @@ export function createAuthRouter(
   sendEmail: VerificationEmailSender = (email, code) => sendVerificationEmail(config, email, code),
 ): Router {
   const router = Router();
-  router.use(
-    rateLimit({
-      windowMs: 60_000,
-      limit: 10,
-      standardHeaders: 'draft-8',
-      legacyHeaders: false,
-      handler: (_request, response) => {
-        response.status(429).json({
-          error: { code: 'RATE_LIMITED', message: 'Too many requests.' },
-        });
-      },
-    }),
-  );
-
   router.post(
     '/signup',
     asyncHandler(async (request, response) => {
@@ -265,6 +251,7 @@ export function createAuthRouter(
 
   router.post(
     '/login',
+    loginRateLimit,
     asyncHandler(async (request, response) => {
       const input = loginSchema.parse(request.body);
       const result = await pool.query<LoginUserRow>(

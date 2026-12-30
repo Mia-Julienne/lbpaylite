@@ -8,3 +8,8 @@
 
 android/key.properties
 android/app/upload.jks
+
+# Node API local configuration and build output
+.env
+api/node_modules/
+api/dist/

@@ -72,15 +72,29 @@ const server = app.listen(config.PORT, () => {
 });
 
 async function shutdown(signal: string): Promise<void> {
+  if (shuttingDown) return;
+  shuttingDown = true;
   logger.info({ signal }, 'shutting down API');
   reconciliationTask.stop();
   savingsTask.stop();
+  const forceCloseTimer = setTimeout(() => {
+    logger.error({ signal }, 'graceful shutdown timed out; closing active connections');
+    server.closeAllConnections();
+  }, 25_000);
+  forceCloseTimer.unref();
   server.close(async (error) => {
-    if (error) logger.error({ error }, 'HTTP server close failed');
-    await pool.end();
-    process.exit(error ? 1 : 0);
+    if (error) logger.error({ errorName: error.name, errorCode: 'code' in error ? error.code : undefined }, 'HTTP server close failed');
+    clearTimeout(forceCloseTimer);
+    try {
+      await pool.end();
+    } catch (poolError) {
+      logger.error({ errorName: poolError instanceof Error ? poolError.name : 'UnknownError' }, 'database pool close failed');
+      process.exitCode = 1;
+    }
+    if (error) process.exitCode = 1;
   });
 }
 
+let shuttingDown = false;
 process.once('SIGINT', () => void shutdown('SIGINT'));
 process.once('SIGTERM', () => void shutdown('SIGTERM'));
