@@ -46,8 +46,9 @@ describe.skipIf(!testDatabaseUrl)('PostgreSQL ledger integration', () => {
       connectionString: testDatabaseUrl,
       options: `-c search_path=${schemaName}`,
     });
-    const migration = await readFile(join(process.cwd(), 'migrations', '001_core.sql'), 'utf8');
-    await testPool.query(migration);
+    for (const migrationName of ['001_core.sql', '002_deposits.sql', '002_savings.sql', '003_transfers.sql', '004_sync.sql']) {
+      await testPool.query(await readFile(join(process.cwd(), 'migrations', migrationName), 'utf8'));
+    }
   });
 
   afterAll(async () => {
