@@ -250,8 +250,9 @@ function amountString(amount: bigint): string {
 }
 
 function parseAmount(amount: string): bigint {
-  if (!/^\d+$/.test(amount)) throw new Error('Webhook amount must be an integer XAF amount');
-  return BigInt(amount);
+  const match = amount.match(/^(\d+)(?:\.0+)?$/);
+  if (!match) throw new Error('Webhook amount must be an integer XAF amount');
+  return BigInt(match[1]!);
 }
 
 function normalizeOperator(value?: string): MobileOperator | undefined {
