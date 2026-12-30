@@ -1,0 +1,80 @@
+import cors from 'cors';
+import express, { type Express } from 'express';
+import { rateLimit } from 'express-rate-limit';
+import helmet from 'helmet';
+import type { Pool } from 'pg';
+import type { Logger } from 'pino';
+
+import type { AppConfig } from './config.js';
+import { createErrorHandler } from './errors.js';
+import { createAuthRouter } from './routes/auth.js';
+import { createMeRouter } from './routes/me.js';
+import { createPinRouter } from './routes/pin.js';
+import { createDepositsRouter } from './routes/deposits.js';
+import type { MoneyRail } from './rails/MoneyRail.js';
+
+export function createApp(dependencies: {
+  pool: Pool;
+  config: AppConfig;
+  logger: Logger;
+  rail: MoneyRail;
+}): Express {
+  const app = express();
+
+  app.disable('x-powered-by');
+  app.use(helmet());
+  if (dependencies.config.CORS_ORIGIN) {
+    app.use(cors({ origin: dependencies.config.CORS_ORIGIN }));
+  }
+  app.use(express.json({ limit: '32kb' }));
+  app.use(
+    rateLimit({
+      windowMs: 60_000,
+      limit: 120,
+      standardHeaders: 'draft-8',
+      legacyHeaders: false,
+      handler: (_request, response) => {
+        response.status(429).json({
+          error: { code: 'RATE_LIMITED', message: 'Too many requests.' },
+        });
+      },
+    }),
+  );
+  app.use((request, response, next) => {
+    const started = process.hrtime.bigint();
+    response.once('finish', () => {
+      dependencies.logger.info(
+        {
+          method: request.method,
+          path: request.path,
+          statusCode: response.statusCode,
+          durationMs: Number(process.hrtime.bigint() - started) / 1_000_000,
+        },
+        'request completed',
+      );
+    });
+    next();
+  });
+
+  app.use('/v1/auth', createAuthRouter(dependencies.pool, dependencies.config));
+  app.use('/v1/pin', createPinRouter(dependencies.pool, dependencies.config));
+  app.use('/v1/me', createMeRouter(dependencies.pool, dependencies.config));
+  app.use('/v1', createDepositsRouter(dependencies.pool, dependencies.config, dependencies.rail));
+
+  app.get('/health', async (_request, response, next) => {
+    try {
+      await dependencies.pool.query('SELECT 1');
+      response.status(200).json({ status: 'ok' });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.use((_request, response) => {
+    response.status(404).json({
+      error: { code: 'NOT_FOUND', message: 'Route not found.' },
+    });
+  });
+  app.use(createErrorHandler(dependencies.logger));
+  return app;
+}

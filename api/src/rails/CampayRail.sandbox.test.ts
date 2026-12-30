@@ -4,6 +4,7 @@ import { CampayRail } from './CampayRail.js';
 
 const phone = process.env.CAMPAY_TEST_PHONE;
 const ready = Boolean(
+  process.env.RUN_CAMPAY_SANDBOX === 'true' &&
   phone &&
     process.env.CAMPAY_BASE_URL?.includes('demo.campay.net') &&
     process.env.CAMPAY_USERNAME &&

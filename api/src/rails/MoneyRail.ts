@@ -17,6 +17,14 @@ export interface WebhookResult {
   externalReference: string;
   status: RailStatus;
   amount: bigint;
+  operator?: MobileOperator;
+}
+
+export class RailRejectedError extends Error {
+  constructor(readonly errorCode: string, message = 'The payment rail rejected the request.') {
+    super(message);
+    this.name = 'RailRejectedError';
+  }
 }
 
 export interface MoneyRail {
@@ -26,7 +34,9 @@ export interface MoneyRail {
     ussdHint?: string;
   }>;
   payout(input: PayoutInput): Promise<{ railReference: string }>;
-  status(railReference: string): Promise<{ status: RailStatus; errorCode?: string }>;
+  status(
+    railReference: string,
+  ): Promise<{ status: RailStatus; errorCode?: string; amount?: bigint; operator?: MobileOperator }>;
   verifyWebhook(request: Request): Promise<WebhookResult>;
   detectNetwork(phone: string): MobileOperator | null;
 }

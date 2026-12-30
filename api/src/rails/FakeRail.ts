@@ -18,10 +18,20 @@ export class FakeRail implements MoneyRail {
     return { railReference: result.railReference };
   }
 
-  async status(railReference: string): Promise<{ status: RailStatus; errorCode?: string }> {
+  async status(railReference: string): Promise<{
+    status: RailStatus;
+    errorCode?: string;
+    amount?: bigint;
+    operator?: 'mtn' | 'orange';
+  }> {
     const tx = this.transactions.get(railReference);
     if (!tx) return { status: 'failed', errorCode: 'FAKE_NOT_FOUND' };
-    return { status: tx.status, ...(tx.errorCode ? { errorCode: tx.errorCode } : {}) };
+    return {
+      status: tx.status,
+      ...(tx.errorCode ? { errorCode: tx.errorCode } : {}),
+      amount: tx.amount,
+      operator: tx.operator,
+    };
   }
 
   async verifyWebhook(request: Request): Promise<WebhookResult> {
@@ -37,7 +47,13 @@ export class FakeRail implements MoneyRail {
       throw new Error('Invalid fake webhook status');
     }
     tx.status = payload.status;
-    return { railReference: tx.railReference, externalReference: tx.externalReference, status: tx.status, amount: tx.amount };
+    return {
+      railReference: tx.railReference,
+      externalReference: tx.externalReference,
+      status: tx.status,
+      amount: tx.amount,
+      operator: tx.operator,
+    };
   }
 
   /** Test helper: creates a webhook request shaped like the application's parsed webhook. */
@@ -66,6 +82,7 @@ export class FakeRail implements MoneyRail {
       railReference,
       externalReference: input.externalReference,
       amount: input.amount,
+      operator,
       status,
       ...(status === 'failed' ? { errorCode: 'FAKE_DECLINED' } : {}),
     });

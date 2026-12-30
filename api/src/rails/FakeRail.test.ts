@@ -19,7 +19,12 @@ describe('FakeRail', () => {
   it('fails when the amount ends in 13 and returns an error code', async () => {
     const rail = new FakeRail();
     const result = await rail.payout(input(1113n, 'failed-1'));
-    expect(await rail.status(result.railReference)).toEqual({ status: 'failed', errorCode: 'FAKE_DECLINED' });
+    expect(await rail.status(result.railReference)).toEqual({
+      status: 'failed',
+      errorCode: 'FAKE_DECLINED',
+      amount: 1113n,
+      operator: 'mtn',
+    });
   });
 
   it('stays pending when the amount ends in 77 and accepts a simulated webhook', async () => {

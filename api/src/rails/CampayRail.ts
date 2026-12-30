@@ -8,7 +8,7 @@ import type {
   RailStatus,
   WebhookResult,
 } from './MoneyRail.js';
-import { RailPendingError } from './MoneyRail.js';
+import { RailPendingError, RailRejectedError } from './MoneyRail.js';
 import { detectCameroonNetwork, normalizeCameroonPhone } from './operator-prefixes.js';
 
 export interface CampayRailOptions {
@@ -37,6 +37,15 @@ interface CampayTransactionResponse {
   status?: string;
   code?: string;
   reason?: string;
+  amount?: string | number;
+  operator?: string;
+}
+
+class CampayHttpError extends Error {
+  constructor(readonly statusCode: number, readonly errorCode: string) {
+    super(`Campay request failed with HTTP ${statusCode}`);
+    this.name = 'CampayHttpError';
+  }
 }
 
 export class CampayRail implements MoneyRail {
@@ -100,14 +109,26 @@ export class CampayRail implements MoneyRail {
     return { railReference: response.reference };
   }
 
-  async status(railReference: string): Promise<{ status: RailStatus; errorCode?: string }> {
+  async status(railReference: string): Promise<{
+    status: RailStatus;
+    errorCode?: string;
+    amount?: bigint;
+    operator?: MobileOperator;
+  }> {
     const response = await this.requestJson<CampayTransactionResponse>(
       `/transaction/${encodeURIComponent(railReference)}/`,
       { method: 'GET' },
     );
     const status = mapStatus(response.status);
     const errorCode = status === 'failed' ? response.code ?? response.reason ?? 'CAMPAY_FAILED' : undefined;
-    return { status, ...(errorCode ? { errorCode } : {}) };
+    const amount = response.amount === undefined ? undefined : parseAmount(String(response.amount));
+    const operator = normalizeOperator(response.operator);
+    return {
+      status,
+      ...(errorCode ? { errorCode } : {}),
+      ...(amount !== undefined ? { amount } : {}),
+      ...(operator ? { operator } : {}),
+    };
   }
 
   async verifyWebhook(request: Request): Promise<WebhookResult> {
@@ -126,6 +147,8 @@ export class CampayRail implements MoneyRail {
     const railReference = read('reference');
     const amount = parseAmount(read('amount'));
     const status = mapStatus(read('status'));
+    const operator = normalizeOperator(read('operator'));
+    if (!operator) throw new Error('Webhook operator is unsupported');
     if (verified && typeof verified === 'object') {
       const claims = verified as Record<string, unknown>;
       const expectedClaims: Record<string, string> = {
@@ -139,23 +162,34 @@ export class CampayRail implements MoneyRail {
           throw new Error(`Webhook ${key} does not match its signature`);
         }
       }
+      if (
+        claims.operator !== undefined &&
+        normalizeOperator(String(claims.operator)) !== operator
+      ) {
+        throw new Error('Webhook operator does not match its signature');
+      }
     }
     const expectedAmount = await this.options.expectedAmount(externalReference);
     if (expectedAmount === null || expectedAmount !== amount) {
       throw new Error('Webhook amount does not match the application transaction');
     }
-    return { railReference, externalReference, status, amount };
+    return { railReference, externalReference, status, amount, operator };
   }
 
   private async submitOrReconcile<T>(externalReference: string, submit: () => Promise<T>): Promise<T> {
     try {
       return await submit();
     } catch (error) {
-      if (!isNetworkOrTimeout(error)) throw error;
-      await this.options.markPending(externalReference);
-      const existing = await this.options.lookupByExternalReference(externalReference);
-      if (existing) return { reference: existing.railReference } as T;
-      throw new RailPendingError(externalReference);
+      if (error instanceof CampayHttpError && error.statusCode >= 400 && error.statusCode < 500) {
+        throw new RailRejectedError(error.errorCode);
+      }
+      if (error instanceof CampayHttpError || isNetworkOrTimeout(error)) {
+        await this.options.markPending(externalReference);
+        const existing = await this.options.lookupByExternalReference(externalReference);
+        if (existing) return { reference: existing.railReference } as T;
+        throw new RailPendingError(externalReference);
+      }
+      throw error;
     }
   }
 
@@ -170,7 +204,17 @@ export class CampayRail implements MoneyRail {
       signal: AbortSignal.timeout(10_000),
     });
     const text = await response.text();
-    if (!response.ok) throw new Error(`Campay request failed with HTTP ${response.status}`);
+    if (!response.ok) {
+      let errorCode = `CAMPAY_HTTP_${response.status}`;
+      try {
+        const payload = JSON.parse(text) as Record<string, unknown>;
+        const candidate = payload.error_code ?? payload.code;
+        if (typeof candidate === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(candidate)) errorCode = candidate;
+      } catch {
+        // Keep a generic error code if Campay did not return JSON.
+      }
+      throw new CampayHttpError(response.status, errorCode);
+    }
     try {
       return JSON.parse(text) as T;
     } catch {
