@@ -74,7 +74,7 @@ class TransactionRow extends StatelessWidget {
                       .copyWith(
                         color: isIncoming
                             ? AppTokens.emerald800
-                            : AppTokens.slate900,
+                            : AppTokens.formError,
                       ),
                 ),
               ],

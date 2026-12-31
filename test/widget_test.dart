@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lbpay_lite/core/format.dart';
+import 'package:lbpay_lite/core/tokens.dart';
 import 'package:lbpay_lite/data/repositories/balance_repository.dart';
 import 'package:lbpay_lite/data/repositories/repository_providers.dart';
 import 'package:lbpay_lite/data/repositories/sync_meta_repository.dart';
@@ -11,6 +12,7 @@ import 'package:lbpay_lite/features/auth/login_screen.dart';
 import 'package:lbpay_lite/features/auth/register_screen.dart';
 import 'package:lbpay_lite/features/history/history_screen.dart';
 import 'package:lbpay_lite/features/placeholder/placeholder_screen.dart';
+import 'package:lbpay_lite/widgets/transaction_row.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -70,6 +72,28 @@ void main() {
     expect(find.text('Yesterday, 4:20 PM'), findsOneWidget);
     expect(find.text('Mon 12 Oct, 3:05 PM'), findsOneWidget);
     expect(find.text('10:15 AM'), findsOneWidget);
+  });
+
+  testWidgets('outgoing transaction amounts use the error red token', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TransactionRow(
+            tx: TransactionRowData(
+              counterparty: 'Marché Central',
+              occurredAt: DateTime(2026, 10, 14, 9, 42),
+              amountXaf: 2500,
+              direction: TransactionDirection.outgoing,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final amount = tester.widget<Text>(find.text('-2,500 XAF'));
+    expect(amount.style?.color, AppTokens.formError);
   });
 
   testWidgets(

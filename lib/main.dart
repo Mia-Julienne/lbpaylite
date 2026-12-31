@@ -46,6 +46,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       navigatorKey: appNavigatorKey,
       title: 'LBPay Lite',
+      debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       initialRoute: '/',
       routes: {
