@@ -363,15 +363,28 @@ class _PayLinkScreenState extends ConsumerState<PayLinkScreen> {
           ),
         ),
         const SizedBox(height: AppTokens.payLinkButtonGap),
-        SizedBox(
-          width: double.infinity,
-          child: AppButton(
-            label: 'Share via WhatsApp / SMS',
-            leadingIcon: LucideIcons.share2,
-            variant: AppButtonVariant.outlined,
-            onPressed: () => _showShareSheet(link.url),
-          ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            _shareTarget(
+              label: 'WhatsApp',
+              icon: LucideIcons.messageCircle,
+              onTap: () => _launchWhatsApp(link.url),
+            ),
+            _shareTarget(
+              label: 'SMS',
+              icon: LucideIcons.messageSquare,
+              onTap: () => _launchSms(link.url),
+            ),
+            _shareTarget(
+              label: 'More',
+              icon: LucideIcons.share2,
+              onTap: () => _showShareSheet(link.url),
+            ),
+          ],
         ),
+        const SizedBox(height: 24),
+        _whoCanPayCard(),
       ],
     ),
   );
@@ -396,11 +409,24 @@ class _PayLinkScreenState extends ConsumerState<PayLinkScreen> {
             ),
             child: Column(
               children: [
-                Text(
-                  name,
-                  style: AppTokens.t16medium.copyWith(
-                    color: AppTokens.background,
-                  ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      name,
+                      style: AppTokens.t16medium.copyWith(
+                        color: AppTokens.background,
+                      ),
+                    ),
+                    if ((profile?.kycLevel ?? 0) > 0) ...[
+                      const SizedBox(width: 6),
+                      const Icon(
+                        LucideIcons.badgeCheck,
+                        size: 20,
+                        color: AppTokens.background,
+                      ),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: 12),
                 Container(
@@ -494,6 +520,41 @@ class _PayLinkScreenState extends ConsumerState<PayLinkScreen> {
           style: AppTokens.t12.copyWith(color: AppTokens.slate600),
         ),
       ],
+    ),
+  );
+
+  Widget _shareTarget({
+    required String label,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) => Semantics(
+    button: true,
+    label: label,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(24),
+      child: SizedBox(
+        width: 72,
+        child: Column(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                color: AppTokens.emerald50,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 20, color: AppTokens.primary),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: AppTokens.t12.copyWith(color: AppTokens.charcoal700),
+            ),
+          ],
+        ),
+      ),
     ),
   );
 
