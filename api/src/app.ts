@@ -15,6 +15,7 @@ import { createWithdrawalsRouter } from './routes/withdrawals.js';
 import { createSavingsRouter } from './routes/savings.js';
 import { createTransactionsRouter } from './routes/transactions.js';
 import { createSyncRouter } from './routes/sync.js';
+import { createRecipientsRouter } from './routes/recipients.js';
 import type { MoneyRail } from './rails/MoneyRail.js';
 
 export function createApp(dependencies: {
@@ -71,6 +72,7 @@ export function createApp(dependencies: {
   app.use('/v1', createSavingsRouter(dependencies.pool, dependencies.config));
   app.use('/v1', createTransactionsRouter(dependencies.pool, dependencies.config));
   app.use('/v1', createSyncRouter(dependencies.pool, dependencies.config));
+  app.use('/v1', createRecipientsRouter(dependencies.pool, dependencies.config, dependencies.rail));
   app.use('/v1', createDepositsRouter(dependencies.pool, dependencies.config, dependencies.rail, dependencies.logger));
 
   app.get('/health', async (_request, response, next) => {

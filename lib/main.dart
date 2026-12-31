@@ -6,11 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme.dart';
 import 'data/repositories/repository_providers.dart';
+import 'data/repositories/money_repository.dart';
 import 'dev/dev_seeder.dart';
 import 'dev/preview_page.dart';
 import 'features/balance/balance_screen.dart';
 import 'features/history/history_screen.dart';
 import 'features/pay_link/pay_link_screen.dart';
+import 'features/money/money_screens.dart';
 import 'features/placeholder/placeholder_screen.dart';
 import 'preview_database_stub.dart'
     if (dart.library.js_interop) 'preview/database_preview.dart'
@@ -27,6 +29,9 @@ void main() {
       unawaited(DevSeeder(container.read(localDatabaseProvider)).seedIfEmpty());
     });
   }
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(container.read(moneyRepositoryProvider).resumePending());
+  });
 }
 
 class MyApp extends StatelessWidget {
@@ -41,11 +46,15 @@ class MyApp extends StatelessWidget {
       routes: {
         '/': (_) => const BalanceScreen(),
         '/history': (_) => const HistoryScreen(),
-        '/send': (_) => const PlaceholderScreen(title: 'Send money'),
+        '/send': (_) => const SendMoneyScreen(),
         '/pay-link': (_) => const PayLinkScreen(),
-        '/add-money': (_) => const PlaceholderScreen(title: 'Add money'),
-        '/withdraw': (_) => const PlaceholderScreen(title: 'Withdraw'),
+        '/add-money': (_) => const AddMoneyScreen(),
+        '/withdraw': (_) => const WithdrawScreen(),
         '/savings': (_) => const PlaceholderScreen(title: 'Savings'),
+        '/result': (context) => MoneyResultScreen(
+          transaction:
+              ModalRoute.of(context)!.settings.arguments! as MoneyTransaction,
+        ),
         // TODO(release): Remove this preview route and lib/dev/preview_page.dart.
         if (kDebugMode) '/dev': (_) => const DevPreviewPage(),
       },

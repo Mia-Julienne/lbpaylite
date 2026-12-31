@@ -1,11 +1,27 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../local/local_database.dart';
 import 'balance_repository.dart';
 import 'pay_link_repository.dart';
 import 'sync_meta_repository.dart';
 import 'transaction_repository.dart';
+import 'money_repository.dart';
+import '../remote/api_client.dart';
+
+final apiClientProvider = Provider<ApiClient>((ref) {
+  final client = ApiClient(secureStorage: const FlutterSecureStorage());
+  ref.onDispose(client.close);
+  return client;
+});
+
+final moneyRepositoryProvider = Provider<MoneyRepository>(
+  (ref) => MoneyRepository(
+    ref.watch(localDatabaseProvider),
+    ref.watch(apiClientProvider),
+  ),
+);
 
 final localDatabaseProvider = Provider<LocalDatabase>((ref) {
   final database = LocalDatabase();

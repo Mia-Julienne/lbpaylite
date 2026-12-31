@@ -13,7 +13,7 @@ class LocalDatabase {
       _path = inMemoryDatabasePath;
 
   static const databaseName = 'lbpay_lite.db';
-  static const schemaVersion = 1;
+  static const schemaVersion = 2;
 
   static final List<DatabaseMigration> migrations = [
     (database) async {
@@ -72,6 +72,30 @@ class LocalDatabase {
           value TEXT
         )
       ''');
+    },
+    (database) async {
+      await database.execute('''
+        CREATE TABLE money_attempts (
+          idempotency_key TEXT PRIMARY KEY,
+          kind TEXT NOT NULL,
+          payload TEXT NOT NULL,
+          transaction_id TEXT,
+          reference TEXT,
+          status TEXT NOT NULL DEFAULT 'submitting',
+          step TEXT,
+          amount_xaf INTEGER NOT NULL,
+          fee_xaf INTEGER NOT NULL DEFAULT 0,
+          credited_xaf INTEGER,
+          ussd_hint TEXT,
+          counterparty TEXT,
+          error_code TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )
+      ''');
+      await database.execute(
+        'CREATE INDEX money_attempts_status_idx ON money_attempts(status, updated_at)',
+      );
     },
   ];
 

@@ -5,6 +5,9 @@ abstract final class AppTokens {
   static const text = Color(0xFF111827);
   static const primary = Color(0xFF007A3D);
   static const accent = Color(0xFFD97706);
+  static const formError = Color(0xFFB42318);
+  static const pendingBg = Color(0xFFFFF1CE);
+  static const pendingIconBg = Color(0xFFFFF1CE);
 
   static const emerald50 = Color(0xFFEFFAF3);
   static const emerald800 = Color(0xFF006633);
@@ -130,6 +133,39 @@ abstract final class AppTokens {
   static const sharePreviewRadius = 12.0;
   static const sharePreviewPadding = 12.0;
   static const sharePreviewGap = 4.0;
+
+  static const formFieldHeight = 48.0;
+  static const formFieldRadius = 8.0;
+  static const formFieldBorderWidth = 1.0;
+  static const formFieldHorizontalPadding = 16.0;
+  static const formFieldVerticalPadding = 12.0;
+  static const formLabelGap = 4.0;
+  static const formHelperGap = 4.0;
+  static const formBlockGap = 16.0;
+  static const formChipGap = 8.0;
+  static const formChipHeight = 36.0;
+  static const formChipTapHeight = 48.0;
+  static const formChipRadius = 24.0;
+  static const formSelectedChipRadius = 20.0;
+  static const summaryRadius = 12.0;
+  static const summaryPadding = 16.0;
+  static const summaryRowGap = 8.0;
+  static const resultPadding = 24.0;
+  static const resultGap = 16.0;
+  static const resultBadgeSize = 64.0;
+  static const resultBadgeRadius = 20.0;
+  static const resultIconSize = 32.0;
+  static const resultButtonGap = 8.0;
+  static const waitingSpinnerSize = 24.0;
+  static const waitingPanelRadius = 16.0;
+  static const waitingPanelPadding = 20.0;
+  static const waitingCountdownSeconds = 120;
+  static const moneyPollInterval = Duration(seconds: 3);
+  static const moneyPollDuration = Duration(minutes: 2);
+  static const moneyCountdownTick = Duration(seconds: 1);
+  static const recipientLookupDebounce = Duration(milliseconds: 300);
+  static const moneyMinimumXaf = 1000;
+  static const moneyMaximumXaf = 500000;
 
   static const appButtonHeight = 48.0;
   static const appButtonRadius = 8.0;
