@@ -42,9 +42,18 @@ class HomeTopBar extends StatelessWidget implements PreferredSizeWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'LB Pay Lite',
-                style: AppTokens.t22bold.copyWith(color: AppTokens.text),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Image.asset(
+                    'assets/branding/lbpay_lite_logo.png',
+                    width: AppTokens.homeLogoWidth,
+                    height: AppTokens.homeLogoHeight,
+                    fit: BoxFit.contain,
+                    alignment: Alignment.centerLeft,
+                    semanticLabel: 'LBPay Lite',
+                  ),
+                ),
               ),
               SyncPill(
                 mode: syncMode,

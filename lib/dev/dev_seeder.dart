@@ -7,6 +7,23 @@ class DevSeeder {
 
   final LocalDatabase localDatabase;
 
+  Future<void> removeSeedFixtures() async {
+    if (!kDebugMode) return;
+    final db = await localDatabase.database;
+    await db.transaction((txn) async {
+      await txn.delete(
+        'transactions',
+        where: 'id IN (?, ?, ?)',
+        whereArgs: ['seed-amina', 'seed-marche', 'seed-mireille'],
+      );
+      await txn.delete(
+        'pay_links',
+        where: 'id = ?',
+        whereArgs: ['seed-pay-link'],
+      );
+    });
+  }
+
   Future<bool> seedIfEmpty() async {
     if (!kDebugMode || !const bool.fromEnvironment('SEED')) return false;
 

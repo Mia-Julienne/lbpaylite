@@ -183,6 +183,12 @@ abstract final class AppTokens {
   static const moneyMinimumXaf = 1000;
   static const moneyMaximumXaf = 500000;
   static const recentSyncWindow = Duration(minutes: 2);
+  static const realtimeSyncInterval = Duration(seconds: 15);
+  static const homeLogoWidth = 150.0;
+  static const homeLogoHeight = 44.0;
+  static const authLogoWidth = 260.0;
+  static const authLogoHeight = 80.0;
+  static const authWalletIconSize = 64.0;
 
   static const appButtonHeight = 48.0;
   static const appButtonRadius = 8.0;

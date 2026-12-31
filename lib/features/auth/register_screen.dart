@@ -6,6 +6,7 @@ import '../../core/tokens.dart';
 import '../../data/remote/api_client.dart';
 import '../../data/repositories/repository_providers.dart';
 import '../../widgets/app_button.dart';
+import '../../widgets/app_brand.dart';
 import '../../widgets/money_form_widgets.dart';
 import '../../widgets/pin_entry_sheet.dart';
 
@@ -195,11 +196,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  'LB Pay Lite',
-                  textAlign: TextAlign.center,
-                  style: AppTokens.t24bold.copyWith(color: AppTokens.text),
-                ),
+                const AppBrandHeader(),
                 const SizedBox(height: AppTokens.gap8),
                 Text(
                   switch (_stage) {

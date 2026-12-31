@@ -31,9 +31,14 @@ Future<void> main() async {
   }
   final container = ProviderContainer();
   runApp(UncontrolledProviderScope(container: container, child: const MyApp()));
-  if (kDebugMode && const bool.fromEnvironment('SEED')) {
+  if (kDebugMode) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      unawaited(DevSeeder(container.read(localDatabaseProvider)).seedIfEmpty());
+      final seeder = DevSeeder(container.read(localDatabaseProvider));
+      if (const bool.fromEnvironment('SEED')) {
+        unawaited(seeder.seedIfEmpty());
+      } else {
+        unawaited(seeder.removeSeedFixtures());
+      }
     });
   }
 }
@@ -90,19 +95,61 @@ class AuthGate extends ConsumerStatefulWidget {
   ConsumerState<AuthGate> createState() => _AuthGateState();
 }
 
-class _AuthGateState extends ConsumerState<AuthGate> {
+class _AuthGateState extends ConsumerState<AuthGate>
+    with WidgetsBindingObserver {
   String? _startedForToken;
+  Timer? _syncTimer;
+  bool _appResumed = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
 
   void _startAuthenticatedWork(String token) {
     if (_startedForToken == token) return;
+    _syncTimer?.cancel();
     _startedForToken = token;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      unawaited(ref.read(syncEngineProvider).sync().catchError((_) {}));
+      _syncNow();
+      _startSyncTimer();
       unawaited(
         ref.read(moneyRepositoryProvider).resumePending().catchError((_) {}),
       );
     });
+  }
+
+  void _syncNow() {
+    unawaited(ref.read(syncEngineProvider).sync().catchError((_) {}));
+  }
+
+  void _startSyncTimer() {
+    _syncTimer?.cancel();
+    if (!_appResumed || _startedForToken == null) return;
+    _syncTimer = Timer.periodic(AppTokens.realtimeSyncInterval, (_) {
+      _syncNow();
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _appResumed = state == AppLifecycleState.resumed;
+    if (_appResumed && _startedForToken != null) {
+      _syncNow();
+      _startSyncTimer();
+    } else {
+      _syncTimer?.cancel();
+      _syncTimer = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _syncTimer?.cancel();
+    super.dispose();
   }
 
   @override
@@ -113,6 +160,9 @@ class _AuthGateState extends ConsumerState<AuthGate> {
       _startAuthenticatedWork(token);
       return const BalanceScreen();
     }
+    _syncTimer?.cancel();
+    _syncTimer = null;
+    _startedForToken = null;
     if (tokenState.isLoading) {
       return const Scaffold(backgroundColor: AppTokens.background);
     }

@@ -4,6 +4,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lbpay_lite/dev/dev_seeder.dart';
 import 'package:lbpay_lite/data/local/local_database.dart';
 import 'package:lbpay_lite/data/repositories/balance_repository.dart';
 import 'package:lbpay_lite/data/repositories/transaction_repository.dart';
@@ -81,5 +82,53 @@ void main() {
     await all.cancel();
     await incoming.cancel();
     await outgoing.cancel();
+  });
+
+  test('debug cleanup removes only local demo fixtures', () async {
+    final db = await database.database;
+    await db.insert('transactions', {
+      'id': 'seed-amina',
+      'counterparty': 'Amina Njoya',
+      'amount_xaf': 5000,
+      'created_at': DateTime.now().toUtc().toIso8601String(),
+    });
+    await db.insert('transactions', {
+      'id': 'server-transaction',
+      'counterparty': 'Live user payment',
+      'amount_xaf': 7000,
+      'created_at': DateTime.now().toUtc().toIso8601String(),
+    });
+    await db.insert('pay_links', {
+      'id': 'seed-pay-link',
+      'url': 'https://lbpay.cm/@username',
+      'created_at': DateTime.now().toUtc().toIso8601String(),
+    });
+
+    await DevSeeder(database).removeSeedFixtures();
+
+    expect(
+      await db.query(
+        'transactions',
+        where: 'id = ?',
+        whereArgs: ['seed-amina'],
+      ),
+      isEmpty,
+    );
+    expect(
+      await db.query(
+        'transactions',
+        where: 'id = ?',
+        whereArgs: ['server-transaction'],
+      ),
+      hasLength(1),
+    );
+    expect(
+      await db.query(
+        'pay_links',
+        where: 'id = ?',
+        whereArgs: ['seed-pay-link'],
+      ),
+      isEmpty,
+    );
   });
 }

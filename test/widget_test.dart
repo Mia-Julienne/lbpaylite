@@ -40,6 +40,8 @@ void main() {
     expect(find.text('Create your account'), findsOneWidget);
     expect(find.text('Have an account?'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Sign in'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
     expect(find.text("Don't have an account?"), findsOneWidget);
@@ -110,7 +112,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('LB Pay Lite'), findsOneWidget);
+      expect(find.bySemanticsLabel('LBPay Lite'), findsOneWidget);
       expect(find.text('44.000 XAF'), findsOneWidget);
       expect(find.text('Recent payments'), findsOneWidget);
       expect(find.text('Amina Njoya'), findsOneWidget);
