@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 import 'app_navigation.dart';
 import 'core/theme.dart';
@@ -21,7 +22,9 @@ import 'preview_database_stub.dart'
     if (dart.library.js_interop) 'preview/database_preview.dart'
     as preview_database;
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await initializeDateFormatting('en');
   if (kIsWeb) {
     preview_database.configurePreviewDatabase();
   }
