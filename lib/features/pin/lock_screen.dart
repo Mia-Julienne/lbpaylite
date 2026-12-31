@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/tokens.dart';
 import '../../widgets/app_button.dart';
+import '../../widgets/app_brand.dart';
 import '../../widgets/pin_pad.dart';
 import 'app_lock_controller.dart';
 
@@ -76,10 +77,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      'LB Pay Lite',
-                      style: AppTokens.t22bold.copyWith(color: AppTokens.text),
-                    ),
+                    const Center(child: AppBrandHeader()),
                     const SizedBox(height: AppTokens.gap32),
                     Text(
                       'Enter your PIN',

@@ -1,12 +1,12 @@
 import 'dart:convert';
 import 'dart:math';
 
-// crypto is already present through uuid in this project's dependency graph.
-// No additional Flutter package is needed for the local PIN verifier.
-// ignore: depend_on_referenced_packages
-import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+import 'pin_hash_stub.dart'
+    if (dart.library.html) 'pin_hash_web.dart'
+    as pin_hash;
 
 abstract interface class SecurePreferences {
   Future<String?> read(String key);
@@ -53,7 +53,7 @@ class LocalPinStore {
     }
     final random = Random.secure();
     final salt = List<int>.generate(16, (_) => random.nextInt(256));
-    final derived = _pbkdf2(pin, salt, AppPinHash.iterations);
+    final derived = await pin_hash.derive(pin, salt, AppPinHash.iterations);
     final encoded = [
       'pbkdf2-sha256',
       '${AppPinHash.iterations}',
@@ -76,7 +76,7 @@ class LocalPinStore {
     try {
       final salt = base64Url.decode(base64Url.normalize(parts[2]));
       final expected = base64Url.decode(base64Url.normalize(parts[3]));
-      final actual = _pbkdf2(pin, salt, iterations);
+      final actual = await pin_hash.derive(pin, salt, iterations);
       if (expected.length != actual.length) return false;
       var difference = 0;
       for (var index = 0; index < expected.length; index++) {
@@ -93,18 +93,4 @@ class LocalPinStore {
 
 abstract final class AppPinHash {
   static const iterations = 60000;
-}
-
-List<int> _pbkdf2(String pin, List<int> salt, int iterations) {
-  final hmac = Hmac(sha256, utf8.encode(pin));
-  final block = hmac.convert([...salt, 0, 0, 0, 1]).bytes;
-  final output = List<int>.from(block);
-  var current = block;
-  for (var iteration = 1; iteration < iterations; iteration++) {
-    current = hmac.convert(current).bytes;
-    for (var byte = 0; byte < output.length; byte++) {
-      output[byte] ^= current[byte];
-    }
-  }
-  return output;
 }

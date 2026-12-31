@@ -241,9 +241,11 @@ class AppLockController extends Notifier<AppLockState> {
       );
     }
 
-    final pinWasStored = await _pinStore.hasPin;
-    if (pinWasStored) {
-      if (!await _pinStore.verify(pin)) return _recordWrongPin();
+    if (await _pinStore.verify(pin)) {
+      // The local verifier is the fast unlock path after the first successful
+      // server verification. Money endpoints still require their own PIN check.
+    } else if (await _pinStore.hasPin) {
+      return _recordWrongPin();
     } else {
       try {
         await ref.read(apiClientProvider).post('/v1/pin/verify', {'pin': pin});
@@ -443,8 +445,10 @@ class AppLockController extends Notifier<AppLockState> {
   }
 
   Future<void> _clearPinFailures() async {
-    await _preferences.write(_pinFailedKey, '0');
-    await _preferences.write(_pinLockoutCountKey, '0');
-    await _preferences.delete(_pinLockedUntilKey);
+    await Future.wait([
+      _preferences.write(_pinFailedKey, '0'),
+      _preferences.write(_pinLockoutCountKey, '0'),
+      _preferences.delete(_pinLockedUntilKey),
+    ]);
   }
 }
