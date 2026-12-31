@@ -123,13 +123,25 @@ abstract final class AppTokens {
   static const pinCellSize = 48.0;
   static const pinCellRadius = 10.0;
   static const pinCellBorderWidth = 1.0;
-  static const pinCellGap = 8.0;
-  static const pinKeyHeight = 48.0;
-  static const pinKeyRadius = 10.0;
-  static const pinKeypadGap = 8.0;
-  static const pinSubmitWidth = 101.0;
-  static const pinSubmitRadius = 8.0;
+  static const pinCellGap = 12.0;
+  static const pinKeyHeight = 56.0;
+  static const pinKeyRadius = 12.0;
+  static const pinKeypadGap = 12.0;
+  static const pinDigit = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 22,
+    height: 28 / 22,
+    fontWeight: FontWeight.bold,
+  );
+  static const pinKeyIconSize = 26.0;
+  static const pinSubmitRadius = 12.0;
   static const pinSubmitOpacityDisabled = 0.2;
+  static const pinLockoutTick = Duration(seconds: 1);
+  static const pinBiometricFailuresBeforeFallback = 3;
+  static const pinFailuresBeforeLockout = 4;
+  static const pinInitialLockout = Duration(seconds: 60);
+  static const pinMaximumLockout = Duration(minutes: 15);
+  static const pinHashIterations = 60000;
 
   static const sharePreviewRadius = 12.0;
   static const sharePreviewPadding = 12.0;

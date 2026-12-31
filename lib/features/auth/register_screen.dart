@@ -5,6 +5,7 @@ import '../../app_navigation.dart';
 import '../../core/tokens.dart';
 import '../../data/remote/api_client.dart';
 import '../../data/repositories/repository_providers.dart';
+import '../pin/app_lock_controller.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_brand.dart';
 import '../../widgets/money_form_widgets.dart';
@@ -157,6 +158,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               retryable: true,
             );
           }
+          await ref.read(appLockProvider.notifier).localPinCreated(pin);
           await ref
               .read(secureStorageProvider)
               .write(key: 'auth_token', value: accessToken);

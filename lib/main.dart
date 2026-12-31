@@ -19,12 +19,15 @@ import 'features/history/history_screen.dart';
 import 'features/pay_link/pay_link_screen.dart';
 import 'features/money/money_screens.dart';
 import 'features/savings/savings_screens.dart';
+import 'features/pin/app_lock_overlay.dart';
+import 'features/pin/secure_screen.dart';
 import 'preview_database_stub.dart'
     if (dart.library.js_interop) 'preview/database_preview.dart'
     as preview_database;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  configureSecureScreen();
   await initializeDateFormatting('en');
   if (kIsWeb) {
     preview_database.configurePreviewDatabase();
@@ -53,6 +56,8 @@ class MyApp extends StatelessWidget {
       title: 'LBPay Lite',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
+      builder: (context, child) =>
+          AppLockOverlay(child: child ?? const SizedBox.shrink()),
       initialRoute: '/',
       routes: {
         '/': (_) => const AuthGate(),
