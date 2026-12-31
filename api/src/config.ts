@@ -17,6 +17,8 @@ const envSchema = z
     SMTP_SECURE: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
     SMTP_USER: z.string().optional(),
     SMTP_PASSWORD: z.string().optional(),
+    // Accept the common short spelling used by local Gmail SMTP examples.
+    SMTP_PASS: z.string().optional(),
     SMTP_FROM: z.string().optional(),
   })
   .superRefine((value, context) => {

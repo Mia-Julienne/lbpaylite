@@ -98,12 +98,13 @@ async function sendVerificationEmail(config: AppConfig, email: string, code: str
     throw new ApiError(503, 'EMAIL_UNAVAILABLE', 'Email verification is temporarily unavailable.');
   }
 
+  const smtpPassword = config.SMTP_PASSWORD ?? config.SMTP_PASS;
   const transport = nodemailer.createTransport({
     host: config.SMTP_HOST,
     port: config.SMTP_PORT,
     secure: config.SMTP_SECURE,
-    ...(config.SMTP_USER && config.SMTP_PASSWORD
-      ? { auth: { user: config.SMTP_USER, pass: config.SMTP_PASSWORD } }
+    ...(config.SMTP_USER && smtpPassword
+      ? { auth: { user: config.SMTP_USER, pass: smtpPassword } }
       : {}),
     connectionTimeout: 10_000,
     greetingTimeout: 10_000,
