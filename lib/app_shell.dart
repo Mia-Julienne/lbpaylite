@@ -1,7 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_navigation.dart';
@@ -96,14 +96,56 @@ class BottomTabBar extends StatelessWidget {
   final MainTab selected;
   final ValueChanged<MainTab> onSelected;
 
-  static const _tabs = <(MainTab, String, String, IconData)>[
-    (MainTab.send, 'Send', 'Send', LucideIcons.arrowUpRight),
-    (MainTab.receive, 'Receive', 'Receive', LucideIcons.qrCode),
-    (MainTab.save, 'Save', 'Save', LucideIcons.piggyBank),
-    (MainTab.home, 'Home', 'Home', LucideIcons.house),
-    (MainTab.add, 'Add', 'Add to wallet', LucideIcons.wallet),
-    (MainTab.history, 'History', 'History', LucideIcons.history),
-    (MainTab.account, 'Account', 'Account', LucideIcons.userRound),
+  static const _tabs = <(MainTab, String, String, IconData, IconData, bool)>[
+    (
+      MainTab.send,
+      'Send',
+      'Send',
+      Icons.arrow_circle_up_outlined,
+      Icons.arrow_circle_up,
+      false,
+    ),
+    (
+      MainTab.receive,
+      'Receive',
+      'Receive',
+      Icons.arrow_circle_down_outlined,
+      Icons.arrow_circle_down,
+      false,
+    ),
+    (
+      MainTab.save,
+      'Save',
+      'Save',
+      Icons.savings_outlined,
+      Icons.savings,
+      false,
+    ),
+    (MainTab.home, 'Home', 'Home', Icons.home_outlined, Icons.home, false),
+    (
+      MainTab.add,
+      'Add',
+      'Add to wallet',
+      Icons.account_balance_wallet_outlined,
+      Icons.account_balance_wallet,
+      true,
+    ),
+    (
+      MainTab.history,
+      'History',
+      'History',
+      Icons.receipt_long_outlined,
+      Icons.receipt_long,
+      false,
+    ),
+    (
+      MainTab.account,
+      'Account',
+      'Account',
+      Icons.person_outline,
+      Icons.person,
+      false,
+    ),
   ];
 
   @override
@@ -121,20 +163,36 @@ class BottomTabBar extends StatelessWidget {
           ),
         ],
       ),
-      child: Row(
-        children: [
-          for (var index = 0; index < _tabs.length; index++)
-            Expanded(
-              child: _BottomTabItem(
-                label: _tabs[index].$2,
-                semanticLabel: _tabs[index].$3,
-                icon: _tabs[index].$4,
-                selected: selected == _tabs[index].$1,
-                position: index + 1,
-                onTap: () => onSelected(_tabs[index].$1),
-              ),
-            ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final slotWidth = constraints.maxWidth / _tabs.length;
+          final tapWidth = math.max(
+            AppTokens.bottomNavigationMinTapWidth,
+            slotWidth,
+          );
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              for (var index = 0; index < _tabs.length; index++)
+                Positioned(
+                  left: slotWidth * index + (slotWidth - tapWidth) / 2,
+                  top: 0,
+                  bottom: 0,
+                  width: tapWidth,
+                  child: _BottomTabItem(
+                    label: _tabs[index].$2,
+                    semanticLabel: _tabs[index].$3,
+                    icon: _tabs[index].$4,
+                    selectedIcon: _tabs[index].$5,
+                    hasAddBadge: _tabs[index].$6,
+                    selected: selected == _tabs[index].$1,
+                    position: index + 1,
+                    onTap: () => onSelected(_tabs[index].$1),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     ),
   );
@@ -145,6 +203,8 @@ class _BottomTabItem extends StatelessWidget {
     required this.label,
     required this.semanticLabel,
     required this.icon,
+    required this.selectedIcon,
+    required this.hasAddBadge,
     required this.selected,
     required this.position,
     required this.onTap,
@@ -153,14 +213,16 @@ class _BottomTabItem extends StatelessWidget {
   final String label;
   final String semanticLabel;
   final IconData icon;
+  final IconData selectedIcon;
+  final bool hasAddBadge;
   final bool selected;
   final int position;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final color = selected ? AppTokens.primary : AppTokens.slate600;
-    return Semantics(
+  Widget build(BuildContext context) => Tooltip(
+    message: semanticLabel,
+    child: Semantics(
       button: true,
       selected: selected,
       label: '$semanticLabel, Tab $position of 7',
@@ -195,7 +257,7 @@ class _BottomTabItem extends StatelessWidget {
                           ? Offset(
                               0,
                               -AppTokens.bottomNavigationSelectedLift /
-                                  AppTokens.bottomNavigationIconSize,
+                                  AppTokens.bottomNavigationPillHeight,
                             )
                           : Offset.zero,
                       duration: AppTokens.bottomNavigationAnimation,
@@ -206,26 +268,62 @@ class _BottomTabItem extends StatelessWidget {
                             : 1,
                         duration: AppTokens.bottomNavigationAnimation,
                         curve: Curves.easeOutBack,
-                        child: Icon(
-                          icon,
-                          size: AppTokens.bottomNavigationIconSize,
-                          color: color,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          alignment: Alignment.center,
+                          children: [
+                            Icon(
+                              selected ? selectedIcon : icon,
+                              size: AppTokens.bottomNavigationIconSize,
+                              color: selected
+                                  ? AppTokens.primary
+                                  : AppTokens.charcoal700,
+                            ),
+                            if (hasAddBadge)
+                              Positioned(
+                                top: -AppTokens.bottomNavigationBadgeOffset,
+                                right: -AppTokens.bottomNavigationBadgeOffset,
+                                child: Container(
+                                  width: AppTokens.bottomNavigationBadgeSize,
+                                  height: AppTokens.bottomNavigationBadgeSize,
+                                  decoration: const BoxDecoration(
+                                    color: AppTokens.primary,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Icon(
+                                    Icons.add,
+                                    size:
+                                        AppTokens.bottomNavigationBadgeIconSize,
+                                    color: AppTokens.background,
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                     ),
                   ),
+                  SizedBox(height: AppTokens.bottomNavigationLabelGap),
                   SizedBox(
-                    height: AppTokens.bottomNavigationLabel.height,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        style: AppTokens.bottomNavigationLabel.copyWith(
-                          color: color,
-                          fontWeight: selected
-                              ? FontWeight.bold
-                              : FontWeight.w500,
+                    height: AppTokens.bottomNavigationLabelLineHeight,
+                    child: MediaQuery.withClampedTextScaling(
+                      minScaleFactor: AppTokens.bottomNavigationMinTextScale,
+                      maxScaleFactor: AppTokens.bottomNavigationMaxTextScale,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: AppTokens.bottomNavigationLabel.copyWith(
+                            color: selected
+                                ? AppTokens.primary
+                                : AppTokens.charcoal700,
+                            fontWeight: selected
+                                ? FontWeight.bold
+                                : FontWeight.w500,
+                          ),
                         ),
                       ),
                     ),
@@ -236,8 +334,8 @@ class _BottomTabItem extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 class AddWalletScreen extends StatefulWidget {

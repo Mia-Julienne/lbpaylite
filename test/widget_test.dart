@@ -131,38 +131,74 @@ void main() {
     },
   );
 
+  const bottomTabLabels = [
+    'Send',
+    'Receive',
+    'Save',
+    'Home',
+    'Add',
+    'History',
+    'Account',
+  ];
   for (final width in [320.0, 360.0, 412.0]) {
-    testWidgets('bottom navigation fits at $width dp and 130% text scale', (
-      tester,
-    ) async {
-      tester.view.physicalSize = Size(width, 760);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.pumpWidget(
-        MaterialApp(
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context)
-                .copyWith(textScaler: TextScaler.linear(1.3)),
-            child: child!,
-          ),
-          home: const Scaffold(
-            body: SizedBox.expand(),
-            bottomNavigationBar: BottomTabBar(
-              selected: MainTab.home,
-              onSelected: _ignoreTab,
+    for (final scale in [1.0, 1.3]) {
+      testWidgets(
+        'bottom navigation labels fit at $width dp and ${scale * 100}% font scale',
+        (tester) async {
+          tester.view.physicalSize = Size(width, 760);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          await tester.pumpWidget(
+            MaterialApp(
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(scale)),
+                child: child!,
+              ),
+              home: const Scaffold(
+                body: SizedBox.expand(),
+                bottomNavigationBar: BottomTabBar(
+                  selected: MainTab.home,
+                  onSelected: _ignoreTab,
+                ),
+              ),
             ),
-          ),
-        ),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          final barRect = tester.getRect(find.byType(BottomTabBar));
+          for (var index = 0; index < bottomTabLabels.length; index++) {
+            final label = bottomTabLabels[index];
+            final labelFinder = find.text(label);
+            expect(labelFinder, findsOneWidget);
+            final labelRect = tester.getRect(labelFinder);
+            expect(
+              labelRect.width,
+              greaterThan(0),
+              reason: '$label has no width',
+            );
+            expect(
+              labelRect.height,
+              greaterThan(0),
+              reason: '$label has no height',
+            );
+            expect(labelRect.top, greaterThanOrEqualTo(barRect.top));
+            expect(labelRect.bottom, lessThanOrEqualTo(barRect.bottom));
+            final semanticName = index == 4 ? 'Add to wallet' : label;
+            expect(
+              find.bySemanticsLabel('$semanticName, Tab ${index + 1} of 7'),
+              findsOneWidget,
+            );
+            final tabTarget = tester.getSize(
+              find.bySemanticsLabel('$semanticName, Tab ${index + 1} of 7'),
+            );
+            expect(tabTarget.width, greaterThanOrEqualTo(48));
+            expect(tabTarget.height, greaterThanOrEqualTo(48));
+          }
+        },
       );
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      expect(find.bySemanticsLabel('Home, Tab 4 of 7'), findsOneWidget);
-      expect(
-        find.bySemanticsLabel('Add to wallet, Tab 5 of 7'),
-        findsOneWidget,
-      );
-    });
+    }
   }
 
   testWidgets('account shows the profile details cached by sync', (

@@ -90,19 +90,27 @@ abstract final class AppTokens {
   static const historyListTopPadding = 6.0;
   static const historyListGap = 8.0;
   static const historyPageSize = 30;
-  static const bottomNavigationHeight = 64.0;
-  static const bottomNavigationPillWidth = 44.0;
-  static const bottomNavigationPillHeight = 30.0;
-  static const bottomNavigationPillRadius = 15.0;
-  static const bottomNavigationIconSize = 24.0;
+  static const bottomNavigationHeight = 68.0;
+  static const bottomNavigationMinTapWidth = 48.0;
+  static const bottomNavigationPillWidth = 56.0;
+  static const bottomNavigationPillHeight = 32.0;
+  static const bottomNavigationPillRadius = 16.0;
+  static const bottomNavigationIconSize = 26.0;
+  static const bottomNavigationBadgeSize = 11.0;
+  static const bottomNavigationBadgeIconSize = 8.0;
+  static const bottomNavigationBadgeOffset = 1.0;
+  static const bottomNavigationLabelLineHeight = 14.0;
+  static const bottomNavigationLabelGap = 2.0;
+  static const bottomNavigationMinTextScale = 1.0;
+  static const bottomNavigationMaxTextScale = 1.15;
   static const bottomNavigationLabel = TextStyle(
     fontFamily: 'Roboto',
-    fontSize: 11,
-    height: 14 / 11,
+    fontSize: 12,
+    height: 14 / 12,
     fontWeight: FontWeight.w500,
   );
   static const bottomNavigationAnimation = Duration(milliseconds: 180);
-  static const bottomNavigationSelectedScale = 1.18;
+  static const bottomNavigationSelectedScale = 1.15;
   static const bottomNavigationSelectedLift = 2.0;
   static const bottomNavigationShadowOffset = Offset(0, -1);
 
