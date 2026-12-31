@@ -50,6 +50,7 @@ abstract final class AppTokens {
   static const gap32 = 32.0;
 
   static const screenHorizontalPadding = 16.0;
+  static const screenMaxWidth = 412.0;
   static const balanceBodyVerticalPadding = 18.0;
   static const balanceBlockGap = 20.0;
   static const balanceCardHeight = 132.0;
@@ -181,6 +182,7 @@ abstract final class AppTokens {
   static const potQuitSheetGap = 16.0;
   static const moneyMinimumXaf = 1000;
   static const moneyMaximumXaf = 500000;
+  static const recentSyncWindow = Duration(minutes: 2);
 
   static const appButtonHeight = 48.0;
   static const appButtonRadius = 8.0;

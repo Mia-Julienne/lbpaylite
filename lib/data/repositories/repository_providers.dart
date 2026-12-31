@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../../app_navigation.dart';
 import '../local/local_database.dart';
 import 'balance_repository.dart';
 import 'pay_link_repository.dart';
@@ -10,9 +11,24 @@ import 'transaction_repository.dart';
 import 'money_repository.dart';
 import 'savings_repository.dart';
 import '../remote/api_client.dart';
+import '../sync/sync_engine.dart';
+
+final secureStorageProvider = Provider<FlutterSecureStorage>(
+  (ref) => const FlutterSecureStorage(),
+);
+
+final authTokenProvider = FutureProvider<String?>((ref) {
+  return ref.watch(secureStorageProvider).read(key: 'auth_token');
+});
 
 final apiClientProvider = Provider<ApiClient>((ref) {
-  final client = ApiClient(secureStorage: const FlutterSecureStorage());
+  final client = ApiClient(
+    secureStorage: ref.watch(secureStorageProvider),
+    onAuthExpired: () async {
+      ref.invalidate(authTokenProvider);
+      appNavigatorKey.currentState?.pushNamedAndRemoveUntil('/', (_) => false);
+    },
+  );
   ref.onDispose(client.close);
   return client;
 });
@@ -21,8 +37,21 @@ final moneyRepositoryProvider = Provider<MoneyRepository>(
   (ref) => MoneyRepository(
     ref.watch(localDatabaseProvider),
     ref.watch(apiClientProvider),
+    onSuccessfulMoneyAction: () => ref.read(syncEngineProvider).sync(),
   ),
 );
+
+final syncEngineProvider = Provider<SyncEngine>((ref) {
+  return SyncEngine(
+    localDatabase: ref.watch(localDatabaseProvider),
+    apiClient: ref.watch(apiClientProvider),
+    balanceRepository: ref.watch(balanceRepositoryProvider),
+    transactionRepository: ref.watch(transactionRepositoryProvider),
+    payLinkRepository: ref.watch(payLinkRepositoryProvider),
+    savingsRepository: ref.watch(savingsRepositoryProvider),
+    syncMetaRepository: ref.watch(syncMetaRepositoryProvider),
+  );
+});
 
 final savingsRepositoryProvider = Provider<SavingsRepository>(
   (ref) => SavingsRepository(

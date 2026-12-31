@@ -8,12 +8,16 @@ enum SyncMode { online, offline, hidden }
 class SyncPill extends StatelessWidget {
   const SyncPill({
     required this.mode,
-    this.savedAtLabel = '10:15 AM',
+    this.savedAtLabel,
+    this.offlineSavedAtLabel,
+    this.recentlySynced = false,
     super.key,
   });
 
   final SyncMode mode;
-  final String savedAtLabel;
+  final String? savedAtLabel;
+  final String? offlineSavedAtLabel;
+  final bool recentlySynced;
 
   @override
   Widget build(BuildContext context) {
@@ -27,8 +31,12 @@ class SyncPill extends StatelessWidget {
         ? AppTokens.syncOnlineBg
         : AppTokens.syncOfflineBg;
     final label = isOnline
-        ? 'Synced just now'
-        : 'Offline \u2022 Saved $savedAtLabel';
+        ? recentlySynced
+              ? 'Synced just now'
+              : savedAtLabel == null
+              ? 'Not synced yet'
+              : 'Synced $savedAtLabel'
+        : 'Offline \u2022 Saved ${offlineSavedAtLabel ?? savedAtLabel ?? 'unknown time'}';
 
     return Semantics(
       label: label,

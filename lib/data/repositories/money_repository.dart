@@ -60,10 +60,15 @@ class MoneyTransaction {
 }
 
 class MoneyRepository {
-  MoneyRepository(this.localDatabase, this.apiClient);
+  MoneyRepository(
+    this.localDatabase,
+    this.apiClient, {
+    this.onSuccessfulMoneyAction,
+  });
 
   final LocalDatabase localDatabase;
   final ApiClient apiClient;
+  final Future<void> Function()? onSuccessfulMoneyAction;
   static const _uuid = Uuid();
 
   static int feeFor(int amountXaf, int basisPoints) =>
@@ -150,6 +155,7 @@ class MoneyRepository {
         );
       }
       await _save(key, transaction);
+      if (transaction.isSuccess) await _refreshAfterSuccess();
       return transaction;
     } on ApiException catch (error) {
       if (!_preserveAttempt(error)) {
@@ -210,7 +216,16 @@ class MoneyRepository {
       kind,
     );
     await _savePending(transaction);
+    if (transaction.isSuccess) await _refreshAfterSuccess();
     return transaction;
+  }
+
+  Future<void> _refreshAfterSuccess() async {
+    try {
+      await onSuccessfulMoneyAction?.call();
+    } catch (_) {
+      // The confirmed server result remains valid if a subsequent sync fails.
+    }
   }
 
   Future<MoneyTransaction> poll(

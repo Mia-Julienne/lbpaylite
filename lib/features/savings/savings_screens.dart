@@ -537,7 +537,16 @@ class _PotDetailScreenState extends ConsumerState<PotDetailScreen> {
               payload: payload,
               pin: pin,
             );
-            await repo.refreshPot(updated.id);
+            try {
+              await ref.read(syncEngineProvider).sync();
+            } catch (_) {
+              // The successful money response has already updated the local pot.
+            }
+            try {
+              await repo.refreshPot(updated.id);
+            } catch (_) {
+              // Keep the response's cached pot available if detail refresh fails.
+            }
             if (mounted && action == 'quit') {
               Navigator.of(context)
                   .pushReplacementNamed('/savings/${updated.id}');

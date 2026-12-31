@@ -6,12 +6,16 @@ import 'sync_pill.dart';
 class HomeTopBar extends StatelessWidget implements PreferredSizeWidget {
   const HomeTopBar({
     this.syncMode = SyncMode.online,
-    this.savedAtLabel = '10:15 AM',
+    this.savedAtLabel,
+    this.offlineSavedAtLabel,
+    this.recentlySynced = false,
     super.key,
   });
 
   final SyncMode syncMode;
-  final String savedAtLabel;
+  final String? savedAtLabel;
+  final String? offlineSavedAtLabel;
+  final bool recentlySynced;
 
   @override
   Size get preferredSize => const Size.fromHeight(AppTokens.homeTopBarHeight);
@@ -42,7 +46,12 @@ class HomeTopBar extends StatelessWidget implements PreferredSizeWidget {
                 'LB Pay Lite',
                 style: AppTokens.t22bold.copyWith(color: AppTokens.text),
               ),
-              SyncPill(mode: syncMode, savedAtLabel: savedAtLabel),
+              SyncPill(
+                mode: syncMode,
+                savedAtLabel: savedAtLabel,
+                offlineSavedAtLabel: offlineSavedAtLabel,
+                recentlySynced: recentlySynced,
+              ),
             ],
           ),
         ),

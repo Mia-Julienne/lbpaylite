@@ -90,6 +90,8 @@ class PayLinkRepository {
     _changes.add(null);
     return payLink;
   }
+
+  void notifyChanged() => _changes.add(null);
 }
 
 Stream<T> _watch<T>(Future<T> Function() query, Stream<void> changes) {

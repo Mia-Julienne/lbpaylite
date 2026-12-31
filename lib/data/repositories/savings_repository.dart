@@ -345,6 +345,13 @@ class SavingsRepository {
     _potsChanged.add(null);
     _changesFor(pot.id).add(null);
   }
+
+  void notifySyncedChanges(Iterable<String> potIds) {
+    _potsChanged.add(null);
+    for (final potId in potIds) {
+      _changesFor(potId).add(null);
+    }
+  }
 }
 
 Stream<T> _watch<T>(Future<T> Function() query, Stream<void> changes) {

@@ -13,7 +13,7 @@ class LocalDatabase {
       _path = inMemoryDatabasePath;
 
   static const databaseName = 'lbpay_lite.db';
-  static const schemaVersion = 3;
+  static const schemaVersion = 4;
 
   static final List<DatabaseMigration> migrations = [
     (database) async {
@@ -140,6 +140,15 @@ class LocalDatabase {
           updated_at TEXT NOT NULL
         )
       ''');
+    },
+    (database) async {
+      await database.execute(
+        'ALTER TABLE transactions ADD COLUMN fee_xaf INTEGER NOT NULL DEFAULT 0',
+      );
+      await database.execute('ALTER TABLE transactions ADD COLUMN step TEXT');
+      await database.execute(
+        'ALTER TABLE transactions ADD COLUMN reference TEXT',
+      );
     },
   ];
 

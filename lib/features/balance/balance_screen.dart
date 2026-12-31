@@ -24,6 +24,11 @@ class _BalanceScreenState extends ConsumerState<BalanceScreen> {
   bool _masked = false;
 
   Future<void> _refreshLocalData() async {
+    try {
+      await ref.read(syncEngineProvider).sync();
+    } catch (_) {
+      // Keep the currently cached balance and transaction rows available.
+    }
     ref.invalidate(balanceSnapshotProvider);
     ref.invalidate(latestTransactionsProvider(3));
     ref.invalidate(syncMetaProvider);
@@ -43,7 +48,12 @@ class _BalanceScreenState extends ConsumerState<BalanceScreen> {
         balance.hasError ||
         (balance.hasValue && snapshot == null) ||
         (snapshot != null && recent.hasError);
-    final savedAt = syncMeta?.lastSyncedAt ?? snapshot?.asOf ?? DateTime.now();
+    final successfulSync = syncMeta?.lastSyncedAt;
+    final savedAt = successfulSync ?? snapshot?.asOf;
+    final syncIsRecent =
+        successfulSync != null &&
+        !successfulSync.isAfter(DateTime.now()) &&
+        DateTime.now().difference(successfulSync) <= AppTokens.recentSyncWindow;
 
     return Scaffold(
       backgroundColor: AppTokens.background,
@@ -53,7 +63,11 @@ class _BalanceScreenState extends ConsumerState<BalanceScreen> {
             : offline
             ? SyncMode.offline
             : SyncMode.online,
-        savedAtLabel: formatSavedAt(savedAt),
+        savedAtLabel: successfulSync == null
+            ? null
+            : formatSavedAt(successfulSync),
+        offlineSavedAtLabel: savedAt == null ? null : formatSavedAt(savedAt),
+        recentlySynced: syncIsRecent,
       ),
       body: RefreshIndicator(
         color: AppTokens.primary,

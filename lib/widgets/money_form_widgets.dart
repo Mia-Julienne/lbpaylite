@@ -15,6 +15,7 @@ class MoneyTextField extends StatelessWidget {
     this.helper,
     this.error,
     this.keyboardType,
+    this.obscureText = false,
     this.onChanged,
     this.semanticLabel,
     super.key,
@@ -27,6 +28,7 @@ class MoneyTextField extends StatelessWidget {
   final String? helper;
   final String? error;
   final TextInputType? keyboardType;
+  final bool obscureText;
   final ValueChanged<String>? onChanged;
   final String? semanticLabel;
 
@@ -44,6 +46,7 @@ class MoneyTextField extends StatelessWidget {
         hint: hint,
         suffix: suffix,
         keyboardType: keyboardType,
+        obscureText: obscureText,
         onChanged: onChanged,
         semanticLabel: semanticLabel ?? label,
       ),
@@ -67,6 +70,7 @@ class _MoneyInputBox extends StatefulWidget {
     this.hint,
     this.suffix,
     this.keyboardType,
+    this.obscureText = false,
     this.onChanged,
   });
 
@@ -75,6 +79,7 @@ class _MoneyInputBox extends StatefulWidget {
   final String? hint;
   final String? suffix;
   final TextInputType? keyboardType;
+  final bool obscureText;
   final ValueChanged<String>? onChanged;
 
   @override
@@ -109,6 +114,7 @@ class _MoneyInputBoxState extends State<_MoneyInputBox> {
               child: TextField(
                 controller: widget.controller,
                 keyboardType: widget.keyboardType,
+                obscureText: widget.obscureText,
                 onChanged: widget.onChanged,
                 style: AppTokens.body.copyWith(color: AppTokens.text),
                 decoration: InputDecoration(

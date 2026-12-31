@@ -13,6 +13,9 @@ class TransactionRecord {
     required this.amountXaf,
     required this.status,
     required this.createdAt,
+    this.feeXaf = 0,
+    this.step,
+    this.reference,
     this.note,
     this.serverSeq,
   });
@@ -21,6 +24,9 @@ class TransactionRecord {
   final String counterparty;
   final int amountXaf;
   final String status;
+  final int feeXaf;
+  final String? step;
+  final String? reference;
   final String? note;
   final DateTime createdAt;
   final int? serverSeq;
@@ -29,18 +35,27 @@ class TransactionRecord {
       TransactionRecord(
         id: map['id']! as String,
         counterparty: map['counterparty']! as String,
-        amountXaf: map['amount_xaf']! as int,
+        amountXaf: _int(map['amount_xaf']),
         status: map['status']! as String,
         note: map['note'] as String?,
+        feeXaf: _int(map['fee_xaf']),
+        step: map['step'] as String?,
+        reference: map['reference'] as String?,
         createdAt: DateTime.parse(map['created_at']! as String).toLocal(),
-        serverSeq: map['server_seq'] as int?,
+        serverSeq: map['server_seq'] == null ? null : _int(map['server_seq']),
       );
+
+  static int _int(Object? value) =>
+      value is int ? value : int.tryParse('$value') ?? 0;
 
   Map<String, Object?> toMap() => {
     'id': id,
     'counterparty': counterparty,
     'amount_xaf': amountXaf,
     'status': status,
+    'fee_xaf': feeXaf,
+    'step': step,
+    'reference': reference,
     'note': note,
     'created_at': createdAt.toUtc().toIso8601String(),
     'server_seq': serverSeq,
@@ -74,6 +89,8 @@ class TransactionRepository {
     await batch.commit(noResult: true);
     _changes.add(null);
   }
+
+  void notifyChanged() => _changes.add(null);
 
   Future<List<TransactionRecord>> _query({
     TransactionFilter filter = TransactionFilter.all,

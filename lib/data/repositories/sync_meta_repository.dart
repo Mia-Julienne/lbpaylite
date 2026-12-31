@@ -48,6 +48,8 @@ class SyncMetaRepository {
     await batch.commit(noResult: true);
     _changes.add(null);
   }
+
+  void notifyChanged() => _changes.add(null);
 }
 
 Stream<T> _watch<T>(Future<T> Function() query, Stream<void> changes) {
