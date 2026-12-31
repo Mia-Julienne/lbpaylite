@@ -21,6 +21,7 @@ class MoneyTransaction {
     this.ussdHint,
     this.counterparty,
     this.errorCode,
+    this.network,
   });
 
   final String id;
@@ -34,6 +35,7 @@ class MoneyTransaction {
   final String? ussdHint;
   final String? counterparty;
   final String? errorCode;
+  final String? network;
 
   bool get isPending => status == 'pending';
   bool get isSuccess => status == 'success';
@@ -53,6 +55,7 @@ class MoneyTransaction {
         ussdHint: row['ussdHint'] as String? ?? row['ussd_hint'] as String?,
         counterparty: row['counterparty'] as String?,
         errorCode: row['error_code'] as String?,
+        network: row['network'] as String?,
       );
 
   static int _asInt(Object? value) =>

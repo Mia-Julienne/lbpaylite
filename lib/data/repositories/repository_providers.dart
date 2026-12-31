@@ -70,6 +70,10 @@ final savingsPotsProvider = StreamProvider<List<SavingsPot>>((ref) {
   return ref.watch(savingsRepositoryProvider).watchPots();
 });
 
+final savingsSavedThisMonthProvider = FutureProvider<int>(
+  (ref) => ref.watch(savingsRepositoryProvider).savedThisMonth(),
+);
+
 final savingsPotProvider =
     StreamProvider.family<({SavingsPot? pot, List<PotEvent> events}), String>((
       ref,

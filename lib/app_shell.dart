@@ -10,10 +10,10 @@ import 'features/account/account_screen.dart';
 import 'features/balance/balance_screen.dart';
 import 'features/history/history_screen.dart';
 import 'features/money/money_screens.dart';
-import 'features/pay_link/pay_link_screen.dart';
 import 'features/savings/savings_screens.dart';
 import 'widgets/detail_top_bar.dart';
 import 'widgets/money_form_widgets.dart';
+import 'widgets/app_menu_drawer.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -50,13 +50,8 @@ class _MainShellState extends State<MainShell> {
     if (!_visited.contains(tab)) return const SizedBox.shrink();
     return switch (tab) {
       MainTab.send => const SendMoneyScreen(showBackButton: false),
-      MainTab.receive => PayLinkScreen(
-        showBackButton: false,
-        onModalVisibilityChanged: _setBarVisible,
-      ),
       MainTab.save => const SavingsListScreen(showBackButton: false),
       MainTab.home => BalanceScreen(onNavigateTab: _select),
-      MainTab.add => const AddWalletScreen(),
       MainTab.history => const HistoryScreen(showBackButton: false),
       MainTab.account => AccountScreen(
         onModalVisibilityChanged: _setBarVisible,
@@ -96,56 +91,22 @@ class BottomTabBar extends StatelessWidget {
   final MainTab selected;
   final ValueChanged<MainTab> onSelected;
 
-  static const _tabs = <(MainTab, String, String, IconData, IconData, bool)>[
+  static const _tabs = <(MainTab, String, IconData, IconData)>[
     (
       MainTab.send,
       'Send',
-      'Send',
       Icons.arrow_circle_up_outlined,
       Icons.arrow_circle_up,
-      false,
     ),
-    (
-      MainTab.receive,
-      'Receive',
-      'Receive',
-      Icons.arrow_circle_down_outlined,
-      Icons.arrow_circle_down,
-      false,
-    ),
-    (
-      MainTab.save,
-      'Save',
-      'Save',
-      Icons.savings_outlined,
-      Icons.savings,
-      false,
-    ),
-    (MainTab.home, 'Home', 'Home', Icons.home_outlined, Icons.home, false),
-    (
-      MainTab.add,
-      'Add',
-      'Add to wallet',
-      Icons.account_balance_wallet_outlined,
-      Icons.account_balance_wallet,
-      true,
-    ),
+    (MainTab.save, 'Save', Icons.savings_outlined, Icons.savings),
+    (MainTab.home, 'Home', Icons.home_outlined, Icons.home),
     (
       MainTab.history,
       'History',
-      'History',
       Icons.receipt_long_outlined,
       Icons.receipt_long,
-      false,
     ),
-    (
-      MainTab.account,
-      'Account',
-      'Account',
-      Icons.person_outline,
-      Icons.person,
-      false,
-    ),
+    (MainTab.account, 'Account', Icons.person_outline, Icons.person),
   ];
 
   @override
@@ -181,10 +142,9 @@ class BottomTabBar extends StatelessWidget {
                   width: tapWidth,
                   child: _BottomTabItem(
                     label: _tabs[index].$2,
-                    semanticLabel: _tabs[index].$3,
-                    icon: _tabs[index].$4,
-                    selectedIcon: _tabs[index].$5,
-                    hasAddBadge: _tabs[index].$6,
+                    semanticLabel: _tabs[index].$2,
+                    icon: _tabs[index].$3,
+                    selectedIcon: _tabs[index].$4,
                     selected: selected == _tabs[index].$1,
                     position: index + 1,
                     onTap: () => onSelected(_tabs[index].$1),
@@ -204,7 +164,6 @@ class _BottomTabItem extends StatelessWidget {
     required this.semanticLabel,
     required this.icon,
     required this.selectedIcon,
-    required this.hasAddBadge,
     required this.selected,
     required this.position,
     required this.onTap,
@@ -214,7 +173,6 @@ class _BottomTabItem extends StatelessWidget {
   final String semanticLabel;
   final IconData icon;
   final IconData selectedIcon;
-  final bool hasAddBadge;
   final bool selected;
   final int position;
   final VoidCallback onTap;
@@ -225,7 +183,7 @@ class _BottomTabItem extends StatelessWidget {
     child: Semantics(
       button: true,
       selected: selected,
-      label: '$semanticLabel, Tab $position of 7',
+      label: '$semanticLabel, Tab $position of 5',
       child: ExcludeSemantics(
         child: Material(
           color: AppTokens.transparent,
@@ -268,38 +226,12 @@ class _BottomTabItem extends StatelessWidget {
                             : 1,
                         duration: AppTokens.bottomNavigationAnimation,
                         curve: Curves.easeOutBack,
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          alignment: Alignment.center,
-                          children: [
-                            Icon(
-                              selected ? selectedIcon : icon,
-                              size: AppTokens.bottomNavigationIconSize,
-                              color: selected
-                                  ? AppTokens.primary
-                                  : AppTokens.charcoal700,
-                            ),
-                            if (hasAddBadge)
-                              Positioned(
-                                top: -AppTokens.bottomNavigationBadgeOffset,
-                                right: -AppTokens.bottomNavigationBadgeOffset,
-                                child: Container(
-                                  width: AppTokens.bottomNavigationBadgeSize,
-                                  height: AppTokens.bottomNavigationBadgeSize,
-                                  decoration: const BoxDecoration(
-                                    color: AppTokens.primary,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Icon(
-                                    Icons.add,
-                                    size:
-                                        AppTokens.bottomNavigationBadgeIconSize,
-                                    color: AppTokens.background,
-                                  ),
-                                ),
-                              ),
-                          ],
+                        child: Icon(
+                          selected ? selectedIcon : icon,
+                          size: AppTokens.bottomNavigationIconSize,
+                          color: selected
+                              ? AppTokens.primary
+                              : AppTokens.charcoal700,
                         ),
                       ),
                     ),
@@ -339,25 +271,32 @@ class _BottomTabItem extends StatelessWidget {
 }
 
 class AddWalletScreen extends StatefulWidget {
-  const AddWalletScreen({super.key});
+  const AddWalletScreen({this.initialSelectedIndex = 0, super.key});
+  final int initialSelectedIndex;
 
   @override
   State<AddWalletScreen> createState() => _AddWalletScreenState();
 }
 
 class _AddWalletScreenState extends State<AddWalletScreen> {
-  var _selected = 0;
+  late int _selected = widget.initialSelectedIndex;
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
 
   @override
   Widget build(BuildContext context) => Scaffold(
+    key: _scaffoldKey,
+    endDrawer: const AppMenuDrawer(),
     backgroundColor: AppTokens.background,
     appBar: DetailTopBar(
       title: 'Add to wallet',
       onBack: () {},
       showBackButton: false,
+      showMenuButton: true,
+      onMenu: () => _scaffoldKey.currentState?.openEndDrawer(),
     ),
     body: Column(
       children: [
+        const SandboxBanner(),
         Padding(
           padding: const EdgeInsets.only(
             top: AppTokens.historyFiltersTopMargin,

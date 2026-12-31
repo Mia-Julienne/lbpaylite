@@ -7,10 +7,13 @@ import '../../core/tokens.dart';
 import '../../data/repositories/profile_repository.dart';
 import '../../data/repositories/repository_providers.dart';
 import '../../features/pin/app_lock_controller.dart';
+import '../../data/remote/api_client.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/detail_top_bar.dart';
 import '../../widgets/state_panel.dart';
+import '../../widgets/app_menu_drawer.dart';
+import '../../widgets/pin_entry_sheet.dart';
 
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({this.onModalVisibilityChanged, super.key});
@@ -19,15 +22,20 @@ class AccountScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final scaffoldKey = GlobalKey<ScaffoldState>();
     final profileState = ref.watch(localProfileProvider);
     final lock = ref.watch(appLockProvider);
     final profile = profileState.asData?.value;
     return Scaffold(
+      key: scaffoldKey,
+      endDrawer: const AppMenuDrawer(),
       backgroundColor: AppTokens.background,
       appBar: DetailTopBar(
         title: 'Account',
         onBack: () {},
         showBackButton: false,
+        showMenuButton: true,
+        onMenu: () => scaffoldKey.currentState?.openEndDrawer(),
       ),
       body: profileState.isLoading && profile == null
           ? const SizedBox.shrink()
@@ -42,7 +50,7 @@ class AccountScreen extends ConsumerWidget {
         padding: const EdgeInsets.all(AppTokens.screenHorizontalPadding),
         child: StatePanel(
           kind: hasError ? StatePanelKind.error : StatePanelKind.empty,
-          title: hasError ? 'Can’t load account' : 'Account not synced yet',
+          title: hasError ? 'Canâ€™t load account' : 'Account not synced yet',
           message: hasError
               ? 'Try again to load your account details.'
               : 'Your account details will appear after a sync.',
@@ -68,11 +76,31 @@ class AccountScreen extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _headerCard(profile),
-        const SizedBox(height: AppTokens.accountDetailGap),
+        const SizedBox(height: 24),
+        _groupHeading('PROFILE'),
+        const SizedBox(height: 12),
         _detailsCard(profile),
-        const SizedBox(height: AppTokens.accountDetailGap),
-        _securityCard(ref, lock),
-        const SizedBox(height: AppTokens.accountDetailGap),
+        const SizedBox(height: 24),
+        _groupHeading('VERIFICATION'),
+        const SizedBox(height: 12),
+        _infoCard(
+          'Level ${profile.kycLevel}',
+          'Higher verification unlocks higher daily limits.',
+        ),
+        const SizedBox(height: 24),
+        _groupHeading('SECURITY'),
+        const SizedBox(height: 12),
+        _securityCard(context, ref, lock),
+        const SizedBox(height: 24),
+        _groupHeading('HELP'),
+        const SizedBox(height: 12),
+        _infoCard('Contact support', 'Open WhatsApp support'),
+        const SizedBox(height: 8),
+        _infoCard(
+          'About LBPay Lite',
+          'LBPay is not a bank. Mobile Money payments run on the MTN and Orange networks through our payment processing partner.',
+        ),
+        const SizedBox(height: 24),
         AppButton(
           label: 'Log out',
           variant: AppButtonVariant.outlined,
@@ -82,6 +110,32 @@ class AccountScreen extends ConsumerWidget {
           semanticLabel: 'Log out of LBPay Lite',
           onPressed: () => _confirmLogout(context, ref),
         ),
+      ],
+    ),
+  );
+
+  Widget _groupHeading(String label) => Text(
+    label,
+    style: AppTokens.t12bold.copyWith(
+      color: AppTokens.slate600,
+      letterSpacing: .8,
+    ),
+  );
+
+  Widget _infoCard(String title, String line) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: AppTokens.background,
+      border: Border.all(color: AppTokens.slate300),
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: AppTokens.t16medium.copyWith(color: AppTokens.text)),
+        const SizedBox(height: 4),
+        Text(line, style: AppTokens.t12.copyWith(color: AppTokens.slate600)),
       ],
     ),
   );
@@ -128,6 +182,27 @@ class AccountScreen extends ConsumerWidget {
                   '@${profile.handle}',
                   style: AppTokens.t14.copyWith(color: AppTokens.slate600),
                 ),
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: profile.kycLevel > 0
+                        ? AppTokens.emerald50
+                        : AppTokens.charcoal100,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    profile.kycLevel > 0 ? 'Verified' : 'Not verified',
+                    style: AppTokens.t12bold.copyWith(
+                      color: profile.kycLevel > 0
+                          ? AppTokens.emerald800
+                          : AppTokens.charcoal700,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -157,7 +232,6 @@ class AccountScreen extends ConsumerWidget {
           'Member since',
           DateFormat('d MMM yyyy').format(profile.createdAt),
         ),
-        _detail('Verification level', 'Level ${profile.kycLevel}'),
       ],
     ),
   );
@@ -174,7 +248,11 @@ class AccountScreen extends ConsumerWidget {
     ),
   );
 
-  Widget _securityCard(WidgetRef ref, AppLockState lock) => Container(
+  Widget _securityCard(
+    BuildContext context,
+    WidgetRef ref,
+    AppLockState lock,
+  ) => Container(
     padding: const EdgeInsets.all(AppTokens.accountCardPadding),
     decoration: BoxDecoration(
       color: AppTokens.background,
@@ -237,9 +315,91 @@ class AccountScreen extends ConsumerWidget {
             ),
           ),
         ),
+        Semantics(
+          button: true,
+          label: 'Change PIN',
+          child: InkWell(
+            onTap: () => _changePin(context, ref),
+            child: SizedBox(
+              height: 48,
+              child: Row(
+                children: [
+                  const Icon(
+                    LucideIcons.keyRound,
+                    size: 20,
+                    color: AppTokens.text,
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    'Change PIN',
+                    style: AppTokens.t14medium.copyWith(color: AppTokens.text),
+                  ),
+                  const Spacer(),
+                  const Icon(Icons.chevron_right, color: AppTokens.charcoal500),
+                ],
+              ),
+            ),
+          ),
+        ),
       ],
     ),
   );
+
+  Future<void> _changePin(BuildContext context, WidgetRef ref) async {
+    String? current;
+    String? firstNew;
+    try {
+      await showPinEntrySheet(
+        context,
+        title: 'Enter your current PIN',
+        onSubmit: (pin) {
+          current = pin;
+          Navigator.of(context).pop();
+        },
+      );
+      if (!context.mounted || current == null) return;
+      await showPinEntrySheet(
+        context,
+        title: 'Create your new PIN',
+        onSubmit: (pin) {
+          firstNew = pin;
+          Navigator.of(context).pop();
+        },
+      );
+      if (!context.mounted || firstNew == null) return;
+      await showPinEntrySheet(
+        context,
+        title: 'Confirm your new PIN',
+        onSubmit: (pin) async {
+          if (pin != firstNew) {
+            Navigator.of(context).pop();
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('The PINs did not match. Try again.'),
+              ),
+            );
+            return;
+          }
+          await ref.read(apiClientProvider).post('/v1/pin/change', {
+            'current_pin': current,
+            'new_pin': pin,
+          });
+          if (!context.mounted) return;
+          Navigator.of(context).pop();
+          ScaffoldMessenger.of(context)
+              .showSnackBar(const SnackBar(content: Text('PIN changed.')));
+        },
+      );
+    } on ApiException catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
+      }
+    } finally {
+      current = null;
+      firstNew = null;
+    }
+  }
 
   Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
     final unsent = await ref

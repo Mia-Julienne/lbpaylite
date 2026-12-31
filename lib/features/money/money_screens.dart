@@ -12,6 +12,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/detail_top_bar.dart';
 import '../../widgets/money_form_widgets.dart';
 import '../../widgets/pin_entry_sheet.dart';
+import '../../widgets/app_menu_drawer.dart';
 
 enum _PayWith { wallet, mtn, orange }
 
@@ -25,6 +26,7 @@ class SendMoneyScreen extends ConsumerStatefulWidget {
 }
 
 class _SendMoneyScreenState extends ConsumerState<SendMoneyScreen> {
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
   final _to = TextEditingController();
   final _payerPhone = TextEditingController();
   final _amount = TextEditingController();
@@ -186,82 +188,105 @@ class _SendMoneyScreenState extends ConsumerState<SendMoneyScreen> {
   Widget build(BuildContext context) {
     final online = ref.watch(connectivityProvider).asData?.value == true;
     return Scaffold(
+      key: _scaffoldKey,
+      endDrawer: const AppMenuDrawer(),
       backgroundColor: AppTokens.background,
       appBar: DetailTopBar(
         title: 'Send money',
         onBack: _back,
         showBackButton: widget.showBackButton,
+        showMenuButton: !widget.showBackButton,
+        onMenu: () => _scaffoldKey.currentState?.openEndDrawer(),
       ),
-      body: !online
-          ? const Padding(
-              padding: EdgeInsets.all(AppTokens.screenHorizontalPadding),
-              child: Center(child: OfflineMoneyPanel()),
-            )
-          : SingleChildScrollView(
-              padding: const EdgeInsets.all(AppTokens.screenHorizontalPadding),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  MoneyFormSection(
-                    title: 'Pay with',
-                    child: ChoiceChipRow(
-                      labels: const ['My wallet', 'MTN MoMo', 'Orange Money'],
-                      selectedIndex: _payWith.index,
-                      onSelected: (index) =>
-                          setState(() => _payWith = _PayWith.values[index]),
+      body: Column(
+        children: [
+          const SandboxBanner(),
+          Expanded(
+            child: !online
+                ? const Padding(
+                    padding: EdgeInsets.all(AppTokens.screenHorizontalPadding),
+                    child: Center(child: OfflineMoneyPanel()),
+                  )
+                : SingleChildScrollView(
+                    padding: const EdgeInsets.all(
+                      AppTokens.screenHorizontalPadding,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        MoneyFormSection(
+                          title: 'Pay with',
+                          child: ChoiceChipRow(
+                            labels: const [
+                              'My wallet',
+                              'MTN MoMo',
+                              'Orange Money',
+                            ],
+                            selectedIndex: _payWith.index,
+                            onSelected: (index) => setState(
+                              () => _payWith = _PayWith.values[index],
+                            ),
+                          ),
+                        ),
+                        if (_payWith != _PayWith.wallet) ...[
+                          const SizedBox(height: AppTokens.formBlockGap),
+                          MoneyTextField(
+                            label: 'Your MoMo number',
+                            controller: _payerPhone,
+                            keyboardType: TextInputType.phone,
+                            onChanged: (_) => setState(() {}),
+                          ),
+                        ],
+                        const SizedBox(height: AppTokens.formBlockGap),
+                        MoneyTextField(
+                          label: 'To',
+                          controller: _to,
+                          hint: 'Phone number or @handle',
+                          keyboardType: TextInputType.text,
+                          helper: _to.text.isEmpty ? null : _receiverType,
+                          onChanged: _lookupRecipient,
+                        ),
+                        const SizedBox(height: AppTokens.formBlockGap),
+                        MoneyTextField(
+                          label: 'Amount',
+                          controller: _amount,
+                          suffix: 'XAF',
+                          keyboardType: TextInputType.number,
+                          helper: '1,000 to 500,000 XAF',
+                          onChanged: (_) => setState(() {}),
+                        ),
+                        const SizedBox(height: AppTokens.formBlockGap),
+                        SummaryCard(
+                          rows: [
+                            ('Amount', '${_amountValue ?? 0} XAF'),
+                            ('Fee', '$_fee XAF'),
+                            ('Recipient gets', '${_amountValue ?? 0} XAF'),
+                            (
+                              'You pay in total',
+                              '${(_amountValue ?? 0) + _fee} XAF',
+                            ),
+                          ],
+                        ),
+                        if (_error != null) ...[
+                          const SizedBox(height: AppTokens.formBlockGap),
+                          Text(
+                            _error!,
+                            style: AppTokens.t12.copyWith(
+                              color: AppTokens.formError,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: AppTokens.formBlockGap),
+                        AppButton(
+                          label: _busy ? 'Please wait' : 'Review and send',
+                          onPressed: _valid && !_busy ? _submit : null,
+                        ),
+                      ],
                     ),
                   ),
-                  if (_payWith != _PayWith.wallet) ...[
-                    const SizedBox(height: AppTokens.formBlockGap),
-                    MoneyTextField(
-                      label: 'Your MoMo number',
-                      controller: _payerPhone,
-                      keyboardType: TextInputType.phone,
-                      onChanged: (_) => setState(() {}),
-                    ),
-                  ],
-                  const SizedBox(height: AppTokens.formBlockGap),
-                  MoneyTextField(
-                    label: 'To',
-                    controller: _to,
-                    hint: 'Phone number or @handle',
-                    keyboardType: TextInputType.text,
-                    helper: _to.text.isEmpty ? null : _receiverType,
-                    onChanged: _lookupRecipient,
-                  ),
-                  const SizedBox(height: AppTokens.formBlockGap),
-                  MoneyTextField(
-                    label: 'Amount',
-                    controller: _amount,
-                    suffix: 'XAF',
-                    keyboardType: TextInputType.number,
-                    helper: '1,000 to 500,000 XAF',
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  const SizedBox(height: AppTokens.formBlockGap),
-                  SummaryCard(
-                    rows: [
-                      ('Amount', '${_amountValue ?? 0} XAF'),
-                      ('Fee', '$_fee XAF'),
-                      ('Recipient gets', '${_amountValue ?? 0} XAF'),
-                      ('You pay in total', '${(_amountValue ?? 0) + _fee} XAF'),
-                    ],
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: AppTokens.formBlockGap),
-                    Text(
-                      _error!,
-                      style: AppTokens.t12.copyWith(color: AppTokens.formError),
-                    ),
-                  ],
-                  const SizedBox(height: AppTokens.formBlockGap),
-                  AppButton(
-                    label: _busy ? 'Please wait' : 'Review and send',
-                    onPressed: _valid && !_busy ? _submit : null,
-                  ),
-                ],
-              ),
-            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -546,6 +571,8 @@ class _MoneyResultScreenState extends ConsumerState<MoneyResultScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sandbox =
+        ref.watch(localProfileProvider).asData?.value?.mode != 'live';
     final pendingExpired = _transaction.isPending && _secondsLeft <= 0;
     if (_transaction.isPending && !pendingExpired) {
       return Scaffold(
@@ -567,7 +594,9 @@ class _MoneyResultScreenState extends ConsumerState<MoneyResultScreen> {
                   ),
                   const SizedBox(height: AppTokens.resultGap),
                   Text(
-                    _transaction.kind == MoneyKind.deposit
+                    sandbox
+                        ? 'Waiting for the test result'
+                        : _transaction.kind == MoneyKind.deposit
                         ? 'Approve on your phone'
                         : 'Waiting for approval',
                     textAlign: TextAlign.center,
@@ -575,10 +604,10 @@ class _MoneyResultScreenState extends ConsumerState<MoneyResultScreen> {
                   ),
                   const SizedBox(height: AppTokens.gap8),
                   Text(
-                    _transaction.kind == MoneyKind.deposit
-                        ? 'Enter your MoMo PIN when the prompt appears. No prompt? Dial *126# (MTN) or #150*50# (Orange).'
+                    sandbox
+                        ? 'Test mode: no real MTN or Orange prompt is sent and no real money moves. The result will appear here.'
                         : _transaction.ussdHint ??
-                              'Enter your MoMo PIN when the prompt appears.',
+                              'Check your phone for the approval prompt from ${_networkLabel(_transaction.network)} and enter your PIN to confirm.',
                     textAlign: TextAlign.center,
                     style: AppTokens.body.copyWith(color: AppTokens.text),
                   ),
@@ -588,6 +617,12 @@ class _MoneyResultScreenState extends ConsumerState<MoneyResultScreen> {
                     style: AppTokens.t16medium.copyWith(
                       color: AppTokens.slate600,
                     ),
+                  ),
+                  const SizedBox(height: AppTokens.gap8),
+                  AppButton(
+                    label: _polling ? 'Checking…' : 'Check status',
+                    onPressed: _polling ? null : _checkStatus,
+                    variant: AppButtonVariant.text,
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: AppTokens.gap8),
@@ -608,6 +643,9 @@ class _MoneyResultScreenState extends ConsumerState<MoneyResultScreen> {
     }
     return _result();
   }
+
+  String _networkLabel(String? network) =>
+      network == 'orange' ? 'Orange Money' : 'MTN MoMo';
 
   Widget _waitingExpired() => Scaffold(
     backgroundColor: AppTokens.background,

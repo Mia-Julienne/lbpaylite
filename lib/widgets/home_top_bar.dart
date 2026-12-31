@@ -9,6 +9,7 @@ class HomeTopBar extends StatelessWidget implements PreferredSizeWidget {
     this.savedAtLabel,
     this.offlineSavedAtLabel,
     this.recentlySynced = false,
+    this.onMenu,
     super.key,
   });
 
@@ -16,6 +17,7 @@ class HomeTopBar extends StatelessWidget implements PreferredSizeWidget {
   final String? savedAtLabel;
   final String? offlineSavedAtLabel;
   final bool recentlySynced;
+  final VoidCallback? onMenu;
 
   @override
   Size get preferredSize => const Size.fromHeight(AppTokens.homeTopBarHeight);
@@ -61,6 +63,22 @@ class HomeTopBar extends StatelessWidget implements PreferredSizeWidget {
                 offlineSavedAtLabel: offlineSavedAtLabel,
                 recentlySynced: recentlySynced,
               ),
+              if (onMenu != null) ...[
+                SizedBox(width: AppTokens.gap6),
+                Semantics(
+                  button: true,
+                  label: 'Open menu',
+                  child: IconButton(
+                    onPressed: onMenu,
+                    icon: const Icon(Icons.menu, size: 24),
+                    color: AppTokens.charcoal700,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 48,
+                      height: 48,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

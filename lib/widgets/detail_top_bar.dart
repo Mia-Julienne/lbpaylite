@@ -12,6 +12,8 @@ class DetailTopBar extends StatelessWidget implements PreferredSizeWidget {
     this.divider = false,
     this.leftPadding = AppTokens.topBarHorizontalPadding,
     this.offlineSavedAt,
+    this.showMenuButton = false,
+    this.onMenu,
     super.key,
   });
 
@@ -21,6 +23,8 @@ class DetailTopBar extends StatelessWidget implements PreferredSizeWidget {
   final bool divider;
   final double leftPadding;
   final String? offlineSavedAt;
+  final bool showMenuButton;
+  final VoidCallback? onMenu;
 
   @override
   Size get preferredSize => Size.fromHeight(
@@ -96,6 +100,20 @@ class DetailTopBar extends StatelessWidget implements PreferredSizeWidget {
             ),
             if (offlineSavedAt != null)
               SyncPill(mode: SyncMode.offline, savedAtLabel: offlineSavedAt!),
+            if (showMenuButton)
+              Semantics(
+                button: true,
+                label: 'Open menu',
+                child: IconButton(
+                  onPressed: onMenu,
+                  icon: const Icon(Icons.menu, size: 24),
+                  color: AppTokens.charcoal700,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 48,
+                    height: 48,
+                  ),
+                ),
+              ),
           ],
         ),
       ),

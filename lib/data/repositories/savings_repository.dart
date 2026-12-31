@@ -150,6 +150,18 @@ class SavingsRepository {
     return rows.map(SavingsPot.fromMap).toList(growable: false);
   }, _potsChanged.stream);
 
+  Future<int> savedThisMonth() async {
+    final db = await localDatabase.database;
+    final now = DateTime.now();
+    final start = DateTime(now.year, now.month).toUtc().toIso8601String();
+    final rows = await db.rawQuery(
+      "SELECT COALESCE(SUM(amount_xaf), 0) AS total FROM pot_events WHERE created_at >= ? AND type IN ('deposit', 'auto_save')",
+      [start],
+    );
+    final value = rows.single['total'];
+    return value is int ? value : int.tryParse('$value') ?? 0;
+  }
+
   Stream<({SavingsPot? pot, List<PotEvent> events})> watchPot(String id) =>
       _watch(() async {
         final db = await localDatabase.database;

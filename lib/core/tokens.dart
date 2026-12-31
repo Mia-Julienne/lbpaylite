@@ -11,6 +11,14 @@ abstract final class AppTokens {
 
   static const emerald50 = Color(0xFFEFFAF3);
   static const emerald800 = Color(0xFF006633);
+  static const emerald900 = Color(0xFF00432A);
+  static const testModeHeight = 28.0;
+  static const balanceCardSavedOpacity = Color(0x29FFFFFF);
+  static const cardRadiusLarge = 16.0;
+  static const quickActionHeight = 80.0;
+  static const quickActionCircle = 44.0;
+  static const homeGreetingGap = 12.0;
+  static const sectionGapLarge = 24.0;
 
   static const charcoal50 = Color(0xFFF6F8FB);
   static const charcoal100 = Color(0xFFE9EEF4);
@@ -54,6 +62,7 @@ abstract final class AppTokens {
   static const balanceBodyVerticalPadding = 18.0;
   static const balanceBlockGap = 20.0;
   static const balanceCardHeight = 132.0;
+  static const balanceCardHeightNew = 148.0;
   static const balanceCardRadius = 12.0;
   static const balanceCardPadding = 16.0;
   static const balanceCardLabelIconSize = 16.0;
@@ -92,7 +101,7 @@ abstract final class AppTokens {
   static const historyPageSize = 30;
   static const bottomNavigationHeight = 68.0;
   static const bottomNavigationMinTapWidth = 48.0;
-  static const bottomNavigationPillWidth = 56.0;
+  static const bottomNavigationPillWidth = 64.0;
   static const bottomNavigationPillHeight = 32.0;
   static const bottomNavigationPillRadius = 16.0;
   static const bottomNavigationIconSize = 26.0;

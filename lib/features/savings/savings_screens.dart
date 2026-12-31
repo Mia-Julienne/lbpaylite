@@ -14,6 +14,7 @@ import '../../widgets/detail_top_bar.dart';
 import '../../widgets/money_form_widgets.dart';
 import '../../widgets/pin_entry_sheet.dart';
 import '../../widgets/state_panel.dart';
+import '../../widgets/app_menu_drawer.dart';
 
 class SavingsListScreen extends ConsumerStatefulWidget {
   const SavingsListScreen({this.showBackButton = true, super.key});
@@ -25,6 +26,7 @@ class SavingsListScreen extends ConsumerStatefulWidget {
 }
 
 class _SavingsListScreenState extends ConsumerState<SavingsListScreen> {
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
   @override
   void initState() {
     super.initState();
@@ -50,12 +52,18 @@ class _SavingsListScreenState extends ConsumerState<SavingsListScreen> {
     final potsState = ref.watch(savingsPotsProvider);
     final online = ref.watch(connectivityProvider).asData?.value == true;
     final pots = potsState.asData?.value ?? const <SavingsPot>[];
+    final savedThisMonth =
+        ref.watch(savingsSavedThisMonthProvider).asData?.value ?? 0;
     return Scaffold(
+      key: _scaffoldKey,
+      endDrawer: const AppMenuDrawer(),
       backgroundColor: AppTokens.background,
       appBar: DetailTopBar(
         title: 'Savings',
         onBack: () => Navigator.of(context).maybePop(),
         showBackButton: widget.showBackButton,
+        showMenuButton: !widget.showBackButton,
+        onMenu: () => _scaffoldKey.currentState?.openEndDrawer(),
       ),
       body: potsState.isLoading && pots.isEmpty
           ? const SizedBox.shrink()
@@ -78,19 +86,34 @@ class _SavingsListScreenState extends ConsumerState<SavingsListScreen> {
           : Column(
               children: [
                 Expanded(
-                  child: ListView.separated(
+                  child: ListView(
                     padding: const EdgeInsets.all(
                       AppTokens.potListScreenPadding,
                     ),
-                    itemCount: pots.length,
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(height: AppTokens.potListGap),
-                    itemBuilder: (context, index) => _PotCard(
-                      pot: pots[index],
-                      onTap: () =>
-                          Navigator.of(context)
-                              .pushNamed('/savings/${pots[index].id}'),
-                    ),
+                    children: [
+                      _SavingsSummary(
+                        pots: pots,
+                        savedThisMonth: savedThisMonth,
+                        onCreate: () =>
+                            Navigator.of(context).pushNamed('/savings/new'),
+                      ),
+                      const SizedBox(height: 24),
+                      _GroupHeading(label: 'YOUR POTS', count: pots.length),
+                      const SizedBox(height: 12),
+                      for (final pot in pots) ...[
+                        _PotCard(
+                          pot: pot,
+                          onTap: () =>
+                              Navigator.of(context)
+                                  .pushNamed('/savings/${pot.id}'),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                      const SizedBox(height: 12),
+                      const _GroupHeading(label: 'HOW POTS WORK'),
+                      const SizedBox(height: 12),
+                      const _HowPotsWork(),
+                    ],
                   ),
                 ),
                 Padding(
@@ -144,54 +167,258 @@ class _PotCard extends StatelessWidget {
     button: true,
     label: 'Open ${pot.name} savings pot',
     child: Material(
-      color: AppTokens.charcoal50,
-      borderRadius: BorderRadius.circular(AppTokens.potCardRadius),
+      color: AppTokens.background,
+      shape: RoundedRectangleBorder(
+        side: const BorderSide(color: AppTokens.slate300),
+        borderRadius: BorderRadius.circular(AppTokens.potCardRadius),
+      ),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppTokens.potCardRadius),
         child: Padding(
           padding: const EdgeInsets.all(AppTokens.potCardPadding),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              CustomProgressRing(
-                size: AppTokens.potListRingSize,
-                progress: pot.progressPercent / 100,
-                label: '${pot.progressPercent}%',
-                labelStyle: AppTokens.t12bold.copyWith(color: AppTokens.text),
+              Row(
+                children: [
+                  CustomProgressRing(
+                    size: 60,
+                    progress: pot.progressPercent / 100,
+                    label: '${pot.progressPercent}%',
+                    labelStyle: AppTokens.t12bold.copyWith(
+                      color: AppTokens.text,
+                    ),
+                  ),
+                  const SizedBox(width: AppTokens.potCardGap),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          pot.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTokens.action.copyWith(
+                            color: AppTokens.text,
+                          ),
+                        ),
+                        const SizedBox(height: AppTokens.gap2),
+                        Text(
+                          '${_money(pot.balanceXaf)} of ${_money(pot.goalXaf)} XAF',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTokens.t14.copyWith(
+                            color: AppTokens.slate600,
+                          ),
+                        ),
+                        Text(
+                          '${_money(pot.balanceXaf)} of ${_money(pot.goalXaf)} XAF',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTokens.t14.copyWith(
+                            color: AppTokens.slate600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppTokens.gap8),
+                  if (pot.streak > 0) _StreakChip(streak: pot.streak),
+                ],
               ),
-              const SizedBox(width: AppTokens.potCardGap),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      pot.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTokens.action.copyWith(color: AppTokens.text),
-                    ),
-                    const SizedBox(height: AppTokens.gap2),
-                    Text(
-                      '${_money(pot.balanceXaf)} of ${_money(pot.goalXaf)} XAF',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTokens.t14.copyWith(color: AppTokens.slate600),
-                    ),
-                    Text(
-                      'Next save: ${_money(pot.amountXaf)} XAF ${_whenDue(pot.nextDueAt)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+              const SizedBox(height: 12),
+              const Divider(height: 1, color: AppTokens.slate300),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Next save ${_money(pot.amountXaf)} XAF, ${_whenDue(pot.nextDueAt)}',
                       style: AppTokens.t12.copyWith(color: AppTokens.slate600),
                     ),
-                  ],
-                ),
+                  ),
+                  TextButton(
+                    onPressed: () =>
+                        Navigator.of(context).pushNamed('/savings/${pot.id}'),
+                    child: Text(
+                      'Save now',
+                      style: AppTokens.action.copyWith(
+                        color: AppTokens.primary,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: AppTokens.gap8),
-              if (pot.streak > 0) _StreakChip(streak: pot.streak),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  _PotChip(_rhythmLabel(pot.rhythm)),
+                  _PotChip('Auto-save ${pot.autoSave ? 'on' : 'off'}'),
+                  _PotChip('Skip penalty ${pot.penaltyPct}%'),
+                ],
+              ),
             ],
           ),
         ),
       ),
+    ),
+  );
+}
+
+String _rhythmLabel(String rhythm) =>
+    '${rhythm[0].toUpperCase()}${rhythm.substring(1)}';
+
+class _PotChip extends StatelessWidget {
+  const _PotChip(this.label);
+  final String label;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    decoration: BoxDecoration(
+      color: AppTokens.charcoal100,
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(
+      label,
+      style: AppTokens.t12.copyWith(color: AppTokens.charcoal700),
+    ),
+  );
+}
+
+class _GroupHeading extends StatelessWidget {
+  const _GroupHeading({required this.label, this.count});
+  final String label;
+  final int? count;
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Text(
+        label,
+        style: AppTokens.t12bold.copyWith(
+          color: AppTokens.slate600,
+          letterSpacing: .8,
+        ),
+      ),
+      if (count != null) ...[const SizedBox(width: 8), _PotChip('$count')],
+    ],
+  );
+}
+
+class _SavingsSummary extends StatelessWidget {
+  const _SavingsSummary({
+    required this.pots,
+    required this.savedThisMonth,
+    required this.onCreate,
+  });
+  final List<SavingsPot> pots;
+  final int savedThisMonth;
+  final VoidCallback onCreate;
+  @override
+  Widget build(BuildContext context) {
+    final total = pots.fold<int>(0, (sum, pot) => sum + pot.balanceXaf);
+    final active = pots.where((pot) => pot.status == 'active').length;
+    final best = pots.fold<int>(
+      0,
+      (value, pot) => value > pot.bestStreak ? value : pot.bestStreak,
+    );
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [AppTokens.emerald800, AppTokens.emerald900],
+        ),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Total saved',
+            style: AppTokens.t12.copyWith(
+              color: AppTokens.background.withValues(alpha: .8),
+            ),
+          ),
+          Text(
+            formatBalance(total),
+            style: AppTokens.balance.copyWith(color: AppTokens.background),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: _Stat('$active', 'Active pots')),
+              const _StatDivider(),
+              Expanded(
+                child: _Stat(formatBalance(savedThisMonth), 'Saved this month'),
+              ),
+              const _StatDivider(),
+              Expanded(child: _Stat('$best', 'Best streak')),
+            ],
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: AppButton(
+              label: 'New pot',
+              backgroundColor: AppTokens.background,
+              foregroundColor: AppTokens.primary,
+              onPressed: onCreate,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat(this.value, this.label);
+  final String value, label;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        value,
+        style: AppTokens.t16medium.copyWith(color: AppTokens.background),
+      ),
+      Text(
+        label,
+        style: AppTokens.t12.copyWith(
+          color: AppTokens.background.withValues(alpha: .8),
+        ),
+      ),
+    ],
+  );
+}
+
+class _StatDivider extends StatelessWidget {
+  const _StatDivider();
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 1,
+    height: 32,
+    margin: const EdgeInsets.symmetric(horizontal: 8),
+    color: AppTokens.background.withValues(alpha: .5),
+  );
+}
+
+class _HowPotsWork extends StatelessWidget {
+  const _HowPotsWork();
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: AppTokens.charcoal50,
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: const Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Pick a rhythm'),
+        Text('Save on time'),
+        Text('Collect free at your goal'),
+      ],
     ),
   );
 }

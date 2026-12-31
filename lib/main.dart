@@ -15,6 +15,7 @@ import 'dev/dev_seeder.dart';
 import 'dev/preview_page.dart';
 import 'features/auth/login_screen.dart';
 import 'features/auth/register_screen.dart';
+import 'features/account/account_screen.dart';
 import 'features/history/history_screen.dart';
 import 'features/pay_link/pay_link_screen.dart';
 import 'features/money/money_screens.dart';
@@ -105,10 +106,17 @@ class MyApp extends StatelessWidget {
         '/register': (_) => const RegisterScreen(),
         '/history': (_) => const HistoryScreen(),
         '/send': (_) => const SendMoneyScreen(),
-        '/pay-link': (_) => const PayLinkScreen(),
+        '/pay-link': (context) => PayLinkScreen(
+          initialTab: (ModalRoute.of(context)?.settings.arguments as int?) ?? 0,
+        ),
+        '/add-wallet': (context) => AddWalletScreen(
+          initialSelectedIndex:
+              (ModalRoute.of(context)?.settings.arguments as int?) ?? 0,
+        ),
         '/add-money': (_) => const AddMoneyScreen(),
         '/withdraw': (_) => const WithdrawScreen(),
         '/savings': (_) => const SavingsListScreen(),
+        '/account': (_) => const AccountScreen(),
         '/result': (context) => MoneyResultScreen(
           transaction:
               ModalRoute.of(context)!.settings.arguments! as MoneyTransaction,

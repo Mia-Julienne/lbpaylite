@@ -14,6 +14,7 @@ class LocalProfile {
     required this.phone,
     required this.createdAt,
     required this.kycLevel,
+    this.mode = 'sandbox',
   });
 
   final String id;
@@ -23,6 +24,7 @@ class LocalProfile {
   final String phone;
   final DateTime createdAt;
   final int kycLevel;
+  final String mode;
 
   factory LocalProfile.fromMap(Map<String, Object?> row) => LocalProfile(
     id: row['id']! as String,
@@ -34,6 +36,7 @@ class LocalProfile {
         DateTime.tryParse(row['created_at'] as String? ?? '')?.toLocal() ??
         DateTime.fromMillisecondsSinceEpoch(0),
     kycLevel: row['kyc_level'] as int? ?? 0,
+    mode: row['mode'] as String? ?? 'sandbox',
   );
 }
 
@@ -75,12 +78,14 @@ class ProfileRepository {
     final phone = profile['phone'];
     final createdAt = profile['created_at'];
     final kycLevel = response['kyc_level'];
+    final mode = response['mode'];
     if (id is! String ||
         handle is! String ||
         email is! String ||
         phone is! String ||
         createdAt is! String ||
-        kycLevel is! num) {
+        kycLevel is! num ||
+        (mode != 'sandbox' && mode != 'live')) {
       throw const ApiException(
         0,
         'RESPONSE_INVALID',
@@ -97,6 +102,7 @@ class ProfileRepository {
         phone: phone,
         createdAt: DateTime.parse(createdAt),
         kycLevel: kycLevel.toInt(),
+        mode: mode as String,
       ),
     );
   }
@@ -111,6 +117,7 @@ class ProfileRepository {
       'phone': profile.phone,
       'created_at': profile.createdAt.toUtc().toIso8601String(),
       'kyc_level': profile.kycLevel,
+      'mode': profile.mode,
     }, conflictAlgorithm: ConflictAlgorithm.replace);
     _changes.add(null);
   }

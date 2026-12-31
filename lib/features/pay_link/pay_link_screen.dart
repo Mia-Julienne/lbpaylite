@@ -15,27 +15,36 @@ import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/detail_top_bar.dart';
 import '../../widgets/state_panel.dart';
+import '../../widgets/app_menu_drawer.dart' show SandboxBanner;
+import '../../widgets/money_form_widgets.dart';
 
 class PayLinkScreen extends ConsumerStatefulWidget {
   const PayLinkScreen({
     this.showBackButton = true,
     this.onModalVisibilityChanged,
+    this.initialTab = 0,
     super.key,
   });
 
   final bool showBackButton;
   final ValueChanged<bool>? onModalVisibilityChanged;
+  final int initialTab;
 
   @override
   ConsumerState<PayLinkScreen> createState() => _PayLinkScreenState();
 }
 
 class _PayLinkScreenState extends ConsumerState<PayLinkScreen> {
+  late int _tab = widget.initialTab;
+  final _amountController = TextEditingController();
+  final _noteController = TextEditingController();
   OverlayEntry? _toastEntry;
   Timer? _toastTimer;
 
   @override
   void dispose() {
+    _amountController.dispose();
+    _noteController.dispose();
     _toastTimer?.cancel();
     _removeToast();
     super.dispose();
@@ -53,6 +62,25 @@ class _PayLinkScreenState extends ConsumerState<PayLinkScreen> {
     await ref
         .read(payLinkRepositoryProvider)
         .createLocal(url: 'https://lbpay.cm/@username', title: 'Pay Link');
+  }
+
+  Future<void> _createRequestLink() async {
+    final amount = int.tryParse(_amountController.text.trim());
+    if (amount == null || amount <= 0) return;
+    final profile = ref.read(localProfileProvider).asData?.value;
+    final url =
+        'https://lbpay.cm/@${profile?.handle ?? 'username'}?amount=$amount';
+    await ref
+        .read(payLinkRepositoryProvider)
+        .createLocal(
+          url: url,
+          title: _noteController.text.trim().isEmpty
+              ? 'Payment request'
+              : _noteController.text.trim(),
+          amountXaf: amount,
+        );
+    ref.invalidate(currentPayLinkProvider);
+    if (mounted) setState(() => _tab = 0);
   }
 
   Future<void> _copy(String url) async {
@@ -187,7 +215,7 @@ class _PayLinkScreenState extends ConsumerState<PayLinkScreen> {
     return Scaffold(
       backgroundColor: AppTokens.background,
       appBar: DetailTopBar(
-        title: 'Pay Link',
+        title: 'Receive money',
         onBack: _back,
         showBackButton: widget.showBackButton,
         divider: panelShown,
@@ -196,28 +224,49 @@ class _PayLinkScreenState extends ConsumerState<PayLinkScreen> {
             ? formatSavedAt(meta?.lastSyncedAt ?? link.createdAt)
             : null,
       ),
-      body: linkState.isLoading
-          ? const SizedBox.shrink()
-          : linkState.hasError
-          ? _panel(
-              kind: StatePanelKind.error,
-              title: 'Can’t load pay link',
-              message: 'Try again before copying or sharing your link.',
-              actionLabel: 'Try again',
-              onAction: _retry,
-            )
-          : link == null
-          ? _panel(
-              kind: online ? StatePanelKind.empty : StatePanelKind.offline,
-              title: online ? 'No pay link yet' : 'You’re offline',
-              message: online
-                  ? 'Create a link to share when you request a payment.'
-                  : 'Reconnect to load your pay link and QR code.',
-              actionLabel: online ? 'Create pay link' : 'Try again',
-              onAction: online ? _createLocalLink : _retry,
-              compact: !online,
-            )
-          : _ready(link),
+      body: Column(
+        children: [
+          const SandboxBanner(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: ChoiceChipRow(
+              labels: const ['QR code', 'Pay link', 'Set amount'],
+              selectedIndex: _tab,
+              onSelected: (value) => setState(() => _tab = value),
+            ),
+          ),
+          Expanded(
+            child: linkState.isLoading
+                ? const SizedBox.shrink()
+                : linkState.hasError
+                ? _panel(
+                    kind: StatePanelKind.error,
+                    title: 'Can’t load pay link',
+                    message: 'Try again before copying or sharing your link.',
+                    actionLabel: 'Try again',
+                    onAction: _retry,
+                  )
+                : _tab == 2
+                ? _setAmount()
+                : link == null
+                ? _panel(
+                    kind: online
+                        ? StatePanelKind.empty
+                        : StatePanelKind.offline,
+                    title: online ? 'No pay link yet' : 'You’re offline',
+                    message: online
+                        ? 'Create a link to share when you request a payment.'
+                        : 'Reconnect to load your pay link and QR code.',
+                    actionLabel: online ? 'Create pay link' : 'Try again',
+                    onAction: online ? _createLocalLink : _retry,
+                    compact: !online,
+                  )
+                : _tab == 0
+                ? _qrReady(link)
+                : _ready(link),
+          ),
+        ],
+      ),
     );
   }
 
@@ -323,6 +372,153 @@ class _PayLinkScreenState extends ConsumerState<PayLinkScreen> {
             onPressed: () => _showShareSheet(link.url),
           ),
         ),
+      ],
+    ),
+  );
+
+  Widget _qrReady(PayLink link) {
+    final profile = ref.watch(localProfileProvider).asData?.value;
+    final name = profile?.displayName.isNotEmpty == true
+        ? profile!.displayName
+        : 'LBPay Lite';
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [AppTokens.emerald800, AppTokens.emerald900],
+              ),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  name,
+                  style: AppTokens.t16medium.copyWith(
+                    color: AppTokens.background,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppTokens.background,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: QrImageView(
+                    data: link.url,
+                    size: 200,
+                    backgroundColor: AppTokens.background,
+                    semanticsLabel: 'QR code for ${link.url}',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  '@${profile?.handle ?? 'username'}',
+                  style: AppTokens.t20bold.copyWith(
+                    color: AppTokens.background,
+                  ),
+                ),
+                Text(
+                  'Scan with any phone camera',
+                  style: AppTokens.t12.copyWith(
+                    color: AppTokens.background.withValues(alpha: .8),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: AppButton(
+                  label: 'Copy pay link',
+                  onPressed: () => _copy(link.url),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: AppButton(
+                  label: 'Share',
+                  variant: AppButtonVariant.outlined,
+                  onPressed: () => _showShareSheet(link.url),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+          _whoCanPayCard(),
+        ],
+      ),
+    );
+  }
+
+  Widget _whoCanPayCard() => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: AppTokens.charcoal50,
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'WHO CAN PAY YOU',
+          style: AppTokens.t12bold.copyWith(
+            color: AppTokens.slate600,
+            letterSpacing: .8,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'From an LBPay wallet · instant, free',
+          style: AppTokens.t14medium.copyWith(color: AppTokens.text),
+        ),
+        Text(
+          'From MTN MoMo or Orange Money · they approve on their phone',
+          style: AppTokens.t14.copyWith(color: AppTokens.text),
+        ),
+        Text(
+          'From anywhere · share your link on WhatsApp or social media',
+          style: AppTokens.t14.copyWith(color: AppTokens.text),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Your phone number is never shown to the people who pay you.',
+          style: AppTokens.t12.copyWith(color: AppTokens.slate600),
+        ),
+      ],
+    ),
+  );
+
+  Widget _setAmount() => SingleChildScrollView(
+    padding: const EdgeInsets.all(16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        MoneyTextField(
+          label: 'Amount (XAF)',
+          controller: _amountController,
+          keyboardType: TextInputType.number,
+        ),
+        const SizedBox(height: 16),
+        MoneyTextField(label: 'Note (optional)', controller: _noteController),
+        const SizedBox(height: 24),
+        AppButton(label: 'Create request link', onPressed: _createRequestLink),
+        if (ref.watch(connectivityProvider).asData?.value == false) ...[
+          const SizedBox(height: 12),
+          Text(
+            'It will be ready when you are online.',
+            textAlign: TextAlign.center,
+            style: AppTokens.t12.copyWith(color: AppTokens.slate600),
+          ),
+        ],
       ],
     ),
   );

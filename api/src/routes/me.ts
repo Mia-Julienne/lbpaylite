@@ -50,8 +50,18 @@ export function createMeRouter(pool: Pool, config: AppConfig): Router {
         kyc_level: user.kyc_level,
         pin_set: user.pin_set,
         daily_out_limit: user.kyc_level === 0 ? '500000' : null,
+        mode: paymentMode(config),
       });
     }),
   );
   return router;
+}
+
+export function paymentMode(
+  config: Pick<AppConfig, 'RAIL' | 'CAMPAY_BASE_URL'>,
+): 'sandbox' | 'live' {
+  return config.RAIL === 'campay' &&
+      !config.CAMPAY_BASE_URL?.toLowerCase().includes('demo.campay.net')
+    ? 'live'
+    : 'sandbox';
 }

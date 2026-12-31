@@ -7,9 +7,14 @@ import type { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 
 import { loadConfig } from '../config.js';
-import { createMeRouter } from './me.js';
+import { createMeRouter, paymentMode } from './me.js';
 
 describe('GET /v1/me', () => {
+  test('reports live mode only for Campay outside its demo URL', () => {
+    expect(paymentMode({ RAIL: 'campay', CAMPAY_BASE_URL: 'https://campay.net/api' })).toBe('live');
+    expect(paymentMode({ RAIL: 'campay', CAMPAY_BASE_URL: 'https://demo.campay.net/api' })).toBe('sandbox');
+    expect(paymentMode({ RAIL: 'fake', CAMPAY_BASE_URL: 'https://campay.net/api' })).toBe('sandbox');
+  });
   const secret = 'profile-route-test-secret-that-is-long-enough';
   const createdAt = new Date('2026-12-31T12:30:00.000Z');
   const query = vi.fn(async () => ({
@@ -70,6 +75,7 @@ describe('GET /v1/me', () => {
       kyc_level: 2,
       pin_set: true,
       daily_out_limit: null,
+      mode: 'sandbox',
     });
     expect(query).toHaveBeenCalledOnce();
   });

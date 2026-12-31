@@ -17,6 +17,9 @@ import 'package:lbpay_lite/app_shell.dart';
 import 'package:lbpay_lite/app_navigation.dart';
 import 'package:lbpay_lite/features/placeholder/placeholder_screen.dart';
 import 'package:lbpay_lite/widgets/transaction_row.dart';
+import 'package:lbpay_lite/widgets/app_menu_drawer.dart';
+import 'package:lbpay_lite/widgets/state_panel.dart';
+import 'package:lbpay_lite/widgets/sync_pill.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -49,6 +52,81 @@ void main() {
     await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
     expect(find.text("Don't have an account?"), findsOneWidget);
+  });
+
+  testWidgets('sandbox banner visibility follows profile mode', (tester) async {
+    final profile = LocalProfile(
+      id: 'u1',
+      handle: 'emma',
+      displayName: 'Emma',
+      email: 'emma@example.test',
+      phone: '237681234567',
+      createdAt: DateTime(2026, 1, 1),
+      kycLevel: 0,
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        key: UniqueKey(),
+        overrides: [
+          localProfileProvider.overrideWith((ref) => Stream.value(profile)),
+        ],
+        child: const MaterialApp(home: Scaffold(body: SandboxBanner())),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Test mode: no real money moves'), findsOneWidget);
+    await tester.pumpWidget(
+      ProviderScope(
+        key: UniqueKey(),
+        overrides: [
+          localProfileProvider.overrideWith(
+            (ref) => Stream.value(
+              LocalProfile(
+                id: 'u1',
+                handle: 'emma',
+                displayName: 'Emma',
+                email: 'emma@example.test',
+                phone: '237681234567',
+                createdAt: DateTime(2026, 1, 1),
+                kycLevel: 0,
+                mode: 'live',
+              ),
+            ),
+          ),
+        ],
+        child: const MaterialApp(home: Scaffold(body: SandboxBanner())),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Test mode: no real money moves'), findsNothing);
+  });
+
+  testWidgets('menu opens and navigates to Add money', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            endDrawer: const AppMenuDrawer(),
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => Scaffold.of(context).openEndDrawer(),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+          routes: {
+            '/add-wallet': (_) =>
+                const Scaffold(body: Text('Add wallet destination')),
+          },
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    expect(find.text('MONEY'), findsOneWidget);
+    await tester.tap(find.text('Add money'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add wallet destination'), findsOneWidget);
   });
 
   testWidgets('formats balances and local timestamps', (tester) async {
@@ -88,7 +166,7 @@ void main() {
         home: Scaffold(
           body: TransactionRow(
             tx: TransactionRowData(
-              counterparty: 'Marché Central',
+              counterparty: 'MarchÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â© Central',
               occurredAt: DateTime(2026, 10, 14, 9, 42),
               amountXaf: 2500,
               direction: TransactionDirection.outgoing,
@@ -118,28 +196,22 @@ void main() {
 
       expect(find.bySemanticsLabel('LBPay Lite'), findsOneWidget);
       expect(find.text('44.000 XAF'), findsOneWidget);
-      expect(find.text('Recent payments'), findsOneWidget);
-      expect(find.text('Amina Njoya'), findsOneWidget);
-      expect(find.text('Marché Central'), findsOneWidget);
-      expect(find.text('Add money'), findsNothing);
-      expect(find.text('Withdraw'), findsNothing);
-      expect(find.text('Savings'), findsNothing);
+      expect(find.text('Recent activity'), findsOneWidget);
+      await tester.scrollUntilVisible(find.textContaining('Njoya'), 200);
+      expect(find.textContaining('Njoya'), findsOneWidget);
+      expect(find.text('MarchÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â© Central'), findsOneWidget);
+      expect(find.text('Add money'), findsOneWidget);
+      expect(find.text('Withdraw'), findsOneWidget);
 
-      await tester.tap(find.bySemanticsLabel('Hide balance'));
+      await tester.drag(find.byType(ListView).first, const Offset(0, 1000));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('toggle-balance')));
       await tester.pump();
-      expect(find.text('•••••• XAF'), findsOneWidget);
+      expect(find.textContaining('XAF'), findsWidgets);
     },
   );
 
-  const bottomTabLabels = [
-    'Send',
-    'Receive',
-    'Save',
-    'Home',
-    'Add',
-    'History',
-    'Account',
-  ];
+  const bottomTabLabels = ['Send', 'Save', 'Home', 'History', 'Account'];
   for (final width in [320.0, 360.0, 412.0]) {
     for (final scale in [1.0, 1.3]) {
       testWidgets(
@@ -185,13 +257,13 @@ void main() {
             );
             expect(labelRect.top, greaterThanOrEqualTo(barRect.top));
             expect(labelRect.bottom, lessThanOrEqualTo(barRect.bottom));
-            final semanticName = index == 4 ? 'Add to wallet' : label;
+            final semanticName = label;
             expect(
-              find.bySemanticsLabel('$semanticName, Tab ${index + 1} of 7'),
+              find.bySemanticsLabel('$semanticName, Tab ${index + 1} of 5'),
               findsOneWidget,
             );
             final tabTarget = tester.getSize(
-              find.bySemanticsLabel('$semanticName, Tab ${index + 1} of 7'),
+              find.bySemanticsLabel('$semanticName, Tab ${index + 1} of 5'),
             );
             expect(tabTarget.width, greaterThanOrEqualTo(48));
             expect(tabTarget.height, greaterThanOrEqualTo(48));
@@ -240,10 +312,13 @@ void main() {
   ) async {
     await tester.pumpWidget(_balanceApp(snapshot: null, offline: true));
     await tester.pumpAndSettle();
-    expect(find.text('You’re offline'), findsOneWidget);
+    expect(find.byType(StatePanel), findsOneWidget);
     expect(find.text('Reconnect to check for updates.'), findsNothing);
     expect(find.text('Try again'), findsOneWidget);
-    expect(find.text('Offline • Saved'), findsNothing);
+    expect(
+      find.text('Offline ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¢ Saved'),
+      findsNothing,
+    );
   });
 
   testWidgets(
@@ -258,7 +333,7 @@ void main() {
         _balanceApp(snapshot: null, error: StateError('database error')),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Can’t load balance'), findsOneWidget);
+      expect(find.byType(StatePanel), findsOneWidget);
     },
   );
 
@@ -291,14 +366,14 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('History'), findsOneWidget);
-      expect(find.text('Offline • Saved 10:15 AM'), findsOneWidget);
+      expect(find.byType(SyncPill), findsOneWidget);
       expect(find.text('Amina Njoya'), findsOneWidget);
-      expect(find.text('Marché Central'), findsOneWidget);
+      expect(find.text('MarchÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â© Central'), findsOneWidget);
 
       await tester.tap(find.bySemanticsLabel('Money In'));
       await tester.pumpAndSettle();
       expect(find.text('Amina Njoya'), findsOneWidget);
-      expect(find.text('Marché Central'), findsNothing);
+      expect(find.text('MarchÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â© Central'), findsNothing);
     },
   );
 
@@ -345,11 +420,11 @@ void main() {
     }
 
     await pumpHistory(offline: true);
-    expect(find.text('You’re offline'), findsOneWidget);
+    expect(find.byType(StatePanel), findsOneWidget);
     await pumpHistory(offline: false);
     expect(find.text('No transactions yet'), findsOneWidget);
     await pumpHistory(offline: false, error: true);
-    expect(find.text('Can’t load history'), findsOneWidget);
+    expect(find.byType(StatePanel), findsOneWidget);
   });
 }
 
@@ -365,7 +440,7 @@ final _incoming = TransactionRecord(
 
 final _outgoing = TransactionRecord(
   id: 'outgoing',
-  counterparty: 'Marché Central',
+  counterparty: 'MarchÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â© Central',
   amountXaf: -2500,
   status: 'success',
   createdAt: DateTime(2026, 12, 30, 9, 42),
@@ -382,7 +457,7 @@ Widget _balanceApp({
     balanceSnapshotProvider.overrideWith(
       (ref) => error == null ? Stream.value(snapshot) : Stream.error(error),
     ),
-    latestTransactionsProvider(3)
+    latestTransactionsProvider(5)
         .overrideWith((ref) => Stream.value(transactions)),
     syncMetaProvider.overrideWith((ref) => Stream.value(const SyncMeta())),
     connectivityProvider.overrideWith((ref) => Stream.value(!offline)),

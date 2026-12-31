@@ -13,7 +13,7 @@ class LocalDatabase {
       _path = inMemoryDatabasePath;
 
   static const databaseName = 'lbpay_lite.db';
-  static const schemaVersion = 6;
+  static const schemaVersion = 7;
 
   static final List<DatabaseMigration> migrations = [
     (database) async {
@@ -155,6 +155,14 @@ class LocalDatabase {
         'profile',
         'kyc_level',
         'INTEGER NOT NULL DEFAULT 0',
+      );
+    },
+    (database) async {
+      await _ensureColumn(
+        database,
+        'profile',
+        'mode',
+        "TEXT NOT NULL DEFAULT 'sandbox'",
       );
     },
   ];

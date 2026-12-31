@@ -8,6 +8,7 @@ import '../../data/repositories/transaction_repository.dart';
 import '../../widgets/detail_top_bar.dart';
 import '../../widgets/state_panel.dart';
 import '../../widgets/transaction_row.dart';
+import '../../widgets/app_menu_drawer.dart';
 
 class HistoryScreen extends ConsumerStatefulWidget {
   const HistoryScreen({this.showBackButton = true, super.key});
@@ -19,6 +20,7 @@ class HistoryScreen extends ConsumerStatefulWidget {
 }
 
 class _HistoryScreenState extends ConsumerState<HistoryScreen> {
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
   TransactionFilter _filter = TransactionFilter.all;
 
   TransactionPage get _allPage =>
@@ -52,6 +54,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         all.hasError || selected.hasError || (all.hasValue && !hasRows);
 
     return Scaffold(
+      key: _scaffoldKey,
+      endDrawer: const AppMenuDrawer(),
       backgroundColor: AppTokens.background,
       appBar: DetailTopBar(
         title: 'History',
@@ -61,6 +65,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         offlineSavedAt: offline && hasRows
             ? formatSavedAt(savedAt ?? DateTime.now())
             : null,
+        showMenuButton: !widget.showBackButton,
+        onMenu: () => _scaffoldKey.currentState?.openEndDrawer(),
       ),
       body: _body(all: all, selected: selected, offline: offline),
     );
