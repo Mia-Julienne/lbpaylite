@@ -8,6 +8,7 @@ import 'pay_link_repository.dart';
 import 'sync_meta_repository.dart';
 import 'transaction_repository.dart';
 import 'money_repository.dart';
+import 'savings_repository.dart';
 import '../remote/api_client.dart';
 
 final apiClientProvider = Provider<ApiClient>((ref) {
@@ -22,6 +23,25 @@ final moneyRepositoryProvider = Provider<MoneyRepository>(
     ref.watch(apiClientProvider),
   ),
 );
+
+final savingsRepositoryProvider = Provider<SavingsRepository>(
+  (ref) => SavingsRepository(
+    ref.watch(localDatabaseProvider),
+    ref.watch(apiClientProvider),
+  ),
+);
+
+final savingsPotsProvider = StreamProvider<List<SavingsPot>>((ref) {
+  return ref.watch(savingsRepositoryProvider).watchPots();
+});
+
+final savingsPotProvider =
+    StreamProvider.family<({SavingsPot? pot, List<PotEvent> events}), String>((
+      ref,
+      id,
+    ) {
+      return ref.watch(savingsRepositoryProvider).watchPot(id);
+    });
 
 final localDatabaseProvider = Provider<LocalDatabase>((ref) {
   final database = LocalDatabase();

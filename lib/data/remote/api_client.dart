@@ -42,6 +42,9 @@ class ApiClient {
     String? idempotencyKey,
   }) => _send('POST', path, body: body, idempotencyKey: idempotencyKey);
 
+  Future<Map<String, dynamic>> patch(String path, Map<String, Object?> body) =>
+      _send('PATCH', path, body: body);
+
   Future<Map<String, dynamic>> _send(
     String method,
     String path, {

@@ -11,6 +11,7 @@ class AppButton extends StatefulWidget {
     this.variant = AppButtonVariant.filled,
     this.leadingIcon,
     this.trailingIcon,
+    this.foregroundColor,
     this.semanticLabel,
     super.key,
   });
@@ -20,6 +21,7 @@ class AppButton extends StatefulWidget {
   final AppButtonVariant variant;
   final IconData? leadingIcon;
   final IconData? trailingIcon;
+  final Color? foregroundColor;
   final String? semanticLabel;
 
   @override
@@ -32,16 +34,19 @@ class _AppButtonState extends State<AppButton> {
   bool get _enabled => widget.onPressed != null;
 
   Color get _backgroundColor => switch (widget.variant) {
-    AppButtonVariant.filled => _pressed ? AppTokens.emerald800 : AppTokens.primary,
+    AppButtonVariant.filled =>
+      _pressed ? AppTokens.emerald800 : AppTokens.primary,
     AppButtonVariant.outlined =>
       _pressed ? AppTokens.emerald50 : AppTokens.background,
     AppButtonVariant.text => AppTokens.transparent,
   };
 
-  Color get _foregroundColor => switch (widget.variant) {
-    AppButtonVariant.filled => AppTokens.emerald50,
-    AppButtonVariant.outlined || AppButtonVariant.text => AppTokens.primary,
-  };
+  Color get _foregroundColor =>
+      widget.foregroundColor ??
+      switch (widget.variant) {
+        AppButtonVariant.filled => AppTokens.emerald50,
+        AppButtonVariant.outlined || AppButtonVariant.text => AppTokens.primary,
+      };
 
   void _setPressed(bool pressed) {
     if (_enabled && _pressed != pressed) {

@@ -13,7 +13,7 @@ import 'features/balance/balance_screen.dart';
 import 'features/history/history_screen.dart';
 import 'features/pay_link/pay_link_screen.dart';
 import 'features/money/money_screens.dart';
-import 'features/placeholder/placeholder_screen.dart';
+import 'features/savings/savings_screens.dart';
 import 'preview_database_stub.dart'
     if (dart.library.js_interop) 'preview/database_preview.dart'
     as preview_database;
@@ -50,13 +50,27 @@ class MyApp extends StatelessWidget {
         '/pay-link': (_) => const PayLinkScreen(),
         '/add-money': (_) => const AddMoneyScreen(),
         '/withdraw': (_) => const WithdrawScreen(),
-        '/savings': (_) => const PlaceholderScreen(title: 'Savings'),
+        '/savings': (_) => const SavingsListScreen(),
         '/result': (context) => MoneyResultScreen(
           transaction:
               ModalRoute.of(context)!.settings.arguments! as MoneyTransaction,
         ),
         // TODO(release): Remove this preview route and lib/dev/preview_page.dart.
         if (kDebugMode) '/dev': (_) => const DevPreviewPage(),
+      },
+      onGenerateRoute: (settings) {
+        if (settings.name == '/savings/new') {
+          return MaterialPageRoute<void>(builder: (_) => const NewPotScreen());
+        }
+        final name = settings.name ?? '';
+        if (name.startsWith('/savings/')) {
+          return MaterialPageRoute<void>(
+            settings: settings,
+            builder: (_) =>
+                PotDetailScreen(potId: name.substring('/savings/'.length)),
+          );
+        }
+        return null;
       },
     );
   }

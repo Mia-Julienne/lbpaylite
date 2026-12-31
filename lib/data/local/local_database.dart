@@ -13,7 +13,7 @@ class LocalDatabase {
       _path = inMemoryDatabasePath;
 
   static const databaseName = 'lbpay_lite.db';
-  static const schemaVersion = 2;
+  static const schemaVersion = 3;
 
   static final List<DatabaseMigration> migrations = [
     (database) async {
@@ -96,6 +96,50 @@ class LocalDatabase {
       await database.execute(
         'CREATE INDEX money_attempts_status_idx ON money_attempts(status, updated_at)',
       );
+    },
+    (database) async {
+      await database.execute('''
+        CREATE TABLE savings_pots (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          goal_xaf INTEGER NOT NULL,
+          rhythm TEXT NOT NULL,
+          amount_xaf INTEGER NOT NULL,
+          penalty_pct INTEGER NOT NULL,
+          auto_save INTEGER NOT NULL DEFAULT 0,
+          next_due_at TEXT NOT NULL,
+          streak INTEGER NOT NULL DEFAULT 0,
+          best_streak INTEGER NOT NULL DEFAULT 0,
+          status TEXT NOT NULL,
+          balance_xaf INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL
+        )
+      ''');
+      await database.execute('''
+        CREATE TABLE pot_events (
+          id TEXT PRIMARY KEY,
+          pot_id TEXT NOT NULL,
+          type TEXT NOT NULL,
+          amount_xaf INTEGER NOT NULL,
+          transaction_id TEXT,
+          reference TEXT,
+          created_at TEXT NOT NULL
+        )
+      ''');
+      await database.execute(
+        'CREATE INDEX pot_events_pot_created_idx ON pot_events(pot_id, created_at DESC)',
+      );
+      await database.execute('''
+        CREATE TABLE savings_attempts (
+          idempotency_key TEXT PRIMARY KEY,
+          pot_id TEXT NOT NULL,
+          action TEXT NOT NULL,
+          payload TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'submitting',
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )
+      ''');
     },
   ];
 

@@ -164,6 +164,21 @@ abstract final class AppTokens {
   static const moneyPollDuration = Duration(minutes: 2);
   static const moneyCountdownTick = Duration(seconds: 1);
   static const recipientLookupDebounce = Duration(milliseconds: 300);
+  static const potListGap = 12.0;
+  static const potCardRadius = 12.0;
+  static const potCardPadding = 16.0;
+  static const potCardGap = 16.0;
+  static const potListScreenPadding = 16.0;
+  static const potListBottomButtonMargin = 16.0;
+  static const potListRingSize = 56.0;
+  static const potDetailRingSize = 160.0;
+  static const potRingStrokeWidth = 5.0;
+  static const potRingPercentSize = 12.0;
+  static const potRingDetailPercentSize = 28.0;
+  static const potEventRowPadding = 12.0;
+  static const potEventRadius = 12.0;
+  static const potEventGap = 8.0;
+  static const potQuitSheetGap = 16.0;
   static const moneyMinimumXaf = 1000;
   static const moneyMaximumXaf = 500000;
 
