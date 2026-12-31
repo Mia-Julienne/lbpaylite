@@ -15,7 +15,6 @@ import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/detail_top_bar.dart';
 import '../../widgets/state_panel.dart';
-import '../../widgets/app_menu_drawer.dart' show SandboxBanner;
 import '../../widgets/money_form_widgets.dart';
 
 class PayLinkScreen extends ConsumerStatefulWidget {
@@ -226,7 +225,6 @@ class _PayLinkScreenState extends ConsumerState<PayLinkScreen> {
       ),
       body: Column(
         children: [
-          const SandboxBanner(),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: ChoiceChipRow(

@@ -12,7 +12,6 @@ abstract final class AppTokens {
   static const emerald50 = Color(0xFFEFFAF3);
   static const emerald800 = Color(0xFF006633);
   static const emerald900 = Color(0xFF00432A);
-  static const testModeHeight = 28.0;
   static const balanceCardSavedOpacity = Color(0x29FFFFFF);
   static const cardRadiusLarge = 16.0;
   static const quickActionHeight = 80.0;

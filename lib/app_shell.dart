@@ -296,7 +296,6 @@ class _AddWalletScreenState extends State<AddWalletScreen> {
     ),
     body: Column(
       children: [
-        const SandboxBanner(),
         Padding(
           padding: const EdgeInsets.only(
             top: AppTokens.historyFiltersTopMargin,

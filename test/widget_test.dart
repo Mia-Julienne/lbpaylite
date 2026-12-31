@@ -54,8 +54,10 @@ void main() {
     expect(find.text("Don't have an account?"), findsOneWidget);
   });
 
-  testWidgets('sandbox banner visibility follows profile mode', (tester) async {
-    final profile = LocalProfile(
+  testWidgets('sandbox mode appears in the menu only for sandbox', (
+    tester,
+  ) async {
+    final sandboxProfile = LocalProfile(
       id: 'u1',
       handle: 'emma',
       displayName: 'Emma',
@@ -64,43 +66,35 @@ void main() {
       createdAt: DateTime(2026, 1, 1),
       kycLevel: 0,
     );
-    await tester.pumpWidget(
-      ProviderScope(
-        key: UniqueKey(),
-        overrides: [
-          localProfileProvider.overrideWith((ref) => Stream.value(profile)),
-        ],
-        child: const MaterialApp(home: Scaffold(body: SandboxBanner())),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Test mode: no real money moves'), findsOneWidget);
-    await tester.pumpWidget(
-      ProviderScope(
-        key: UniqueKey(),
-        overrides: [
-          localProfileProvider.overrideWith(
-            (ref) => Stream.value(
-              LocalProfile(
-                id: 'u1',
-                handle: 'emma',
-                displayName: 'Emma',
-                email: 'emma@example.test',
-                phone: '237681234567',
-                createdAt: DateTime(2026, 1, 1),
-                kycLevel: 0,
-                mode: 'live',
-              ),
-            ),
-          ),
-        ],
-        child: const MaterialApp(home: Scaffold(body: SandboxBanner())),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Test mode: no real money moves'), findsNothing);
-  });
+    Future<void> pump(LocalProfile profile) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          key: UniqueKey(),
+          overrides: [
+            localProfileProvider.overrideWith((ref) => Stream.value(profile)),
+          ],
+          child: const MaterialApp(home: AppMenuDrawer()),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
 
+    await pump(sandboxProfile);
+    expect(find.text('Test mode'), findsOneWidget);
+    await pump(
+      LocalProfile(
+        id: 'u1',
+        handle: 'emma',
+        displayName: 'Emma',
+        email: 'emma@example.test',
+        phone: '237681234567',
+        createdAt: DateTime(2026, 1, 1),
+        kycLevel: 0,
+        mode: 'live',
+      ),
+    );
+    expect(find.text('Test mode'), findsNothing);
+  });
   testWidgets('menu opens and navigates to Add money', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -166,7 +160,8 @@ void main() {
         home: Scaffold(
           body: TransactionRow(
             tx: TransactionRowData(
-              counterparty: 'MarchÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â© Central',
+              counterparty:
+                  'MarchÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â© Central',
               occurredAt: DateTime(2026, 10, 14, 9, 42),
               amountXaf: 2500,
               direction: TransactionDirection.outgoing,
@@ -199,7 +194,10 @@ void main() {
       expect(find.text('Recent activity'), findsOneWidget);
       await tester.scrollUntilVisible(find.textContaining('Njoya'), 200);
       expect(find.textContaining('Njoya'), findsOneWidget);
-      expect(find.text('MarchÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â© Central'), findsOneWidget);
+      expect(
+        find.text('MarchÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â© Central'),
+        findsOneWidget,
+      );
       expect(find.text('Add money'), findsOneWidget);
       expect(find.text('Withdraw'), findsOneWidget);
 
@@ -316,7 +314,9 @@ void main() {
     expect(find.text('Reconnect to check for updates.'), findsNothing);
     expect(find.text('Try again'), findsOneWidget);
     expect(
-      find.text('Offline ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¢ Saved'),
+      find.text(
+        'Offline ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ Saved',
+      ),
       findsNothing,
     );
   });
@@ -368,12 +368,18 @@ void main() {
       expect(find.text('History'), findsOneWidget);
       expect(find.byType(SyncPill), findsOneWidget);
       expect(find.text('Amina Njoya'), findsOneWidget);
-      expect(find.text('MarchÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â© Central'), findsOneWidget);
+      expect(
+        find.text('MarchÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â© Central'),
+        findsOneWidget,
+      );
 
       await tester.tap(find.bySemanticsLabel('Money In'));
       await tester.pumpAndSettle();
       expect(find.text('Amina Njoya'), findsOneWidget);
-      expect(find.text('MarchÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â© Central'), findsNothing);
+      expect(
+        find.text('MarchÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â© Central'),
+        findsNothing,
+      );
     },
   );
 
@@ -440,7 +446,7 @@ final _incoming = TransactionRecord(
 
 final _outgoing = TransactionRecord(
   id: 'outgoing',
-  counterparty: 'MarchÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â© Central',
+  counterparty: 'MarchÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â© Central',
   amountXaf: -2500,
   status: 'success',
   createdAt: DateTime(2026, 12, 30, 9, 42),

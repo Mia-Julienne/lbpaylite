@@ -10,27 +10,6 @@ import '../features/pin/app_lock_controller.dart';
 import 'app_bottom_sheet.dart';
 import 'app_button.dart';
 
-class SandboxBanner extends ConsumerWidget {
-  const SandboxBanner({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final sandbox =
-        ref.watch(localProfileProvider).asData?.value?.mode != 'live';
-    if (!sandbox) return const SizedBox.shrink();
-    return Container(
-      height: AppTokens.testModeHeight,
-      width: double.infinity,
-      alignment: Alignment.center,
-      color: AppTokens.syncOfflineBg,
-      child: Text(
-        'Test mode: no real money moves',
-        style: AppTokens.t12bold.copyWith(color: AppTokens.syncOfflineText),
-      ),
-    );
-  }
-}
-
 class AppMenuDrawer extends ConsumerWidget {
   const AppMenuDrawer({super.key});
 

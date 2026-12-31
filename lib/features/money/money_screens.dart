@@ -198,95 +198,76 @@ class _SendMoneyScreenState extends ConsumerState<SendMoneyScreen> {
         showMenuButton: !widget.showBackButton,
         onMenu: () => _scaffoldKey.currentState?.openEndDrawer(),
       ),
-      body: Column(
-        children: [
-          const SandboxBanner(),
-          Expanded(
-            child: !online
-                ? const Padding(
-                    padding: EdgeInsets.all(AppTokens.screenHorizontalPadding),
-                    child: Center(child: OfflineMoneyPanel()),
-                  )
-                : SingleChildScrollView(
-                    padding: const EdgeInsets.all(
-                      AppTokens.screenHorizontalPadding,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        MoneyFormSection(
-                          title: 'Pay with',
-                          child: ChoiceChipRow(
-                            labels: const [
-                              'My wallet',
-                              'MTN MoMo',
-                              'Orange Money',
-                            ],
-                            selectedIndex: _payWith.index,
-                            onSelected: (index) => setState(
-                              () => _payWith = _PayWith.values[index],
-                            ),
-                          ),
-                        ),
-                        if (_payWith != _PayWith.wallet) ...[
-                          const SizedBox(height: AppTokens.formBlockGap),
-                          MoneyTextField(
-                            label: 'Your MoMo number',
-                            controller: _payerPhone,
-                            keyboardType: TextInputType.phone,
-                            onChanged: (_) => setState(() {}),
-                          ),
-                        ],
-                        const SizedBox(height: AppTokens.formBlockGap),
-                        MoneyTextField(
-                          label: 'To',
-                          controller: _to,
-                          hint: 'Phone number or @handle',
-                          keyboardType: TextInputType.text,
-                          helper: _to.text.isEmpty ? null : _receiverType,
-                          onChanged: _lookupRecipient,
-                        ),
-                        const SizedBox(height: AppTokens.formBlockGap),
-                        MoneyTextField(
-                          label: 'Amount',
-                          controller: _amount,
-                          suffix: 'XAF',
-                          keyboardType: TextInputType.number,
-                          helper: '1,000 to 500,000 XAF',
-                          onChanged: (_) => setState(() {}),
-                        ),
-                        const SizedBox(height: AppTokens.formBlockGap),
-                        SummaryCard(
-                          rows: [
-                            ('Amount', '${_amountValue ?? 0} XAF'),
-                            ('Fee', '$_fee XAF'),
-                            ('Recipient gets', '${_amountValue ?? 0} XAF'),
-                            (
-                              'You pay in total',
-                              '${(_amountValue ?? 0) + _fee} XAF',
-                            ),
-                          ],
-                        ),
-                        if (_error != null) ...[
-                          const SizedBox(height: AppTokens.formBlockGap),
-                          Text(
-                            _error!,
-                            style: AppTokens.t12.copyWith(
-                              color: AppTokens.formError,
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: AppTokens.formBlockGap),
-                        AppButton(
-                          label: _busy ? 'Please wait' : 'Review and send',
-                          onPressed: _valid && !_busy ? _submit : null,
-                        ),
-                      ],
+      body: !online
+          ? const Padding(
+              padding: EdgeInsets.all(AppTokens.screenHorizontalPadding),
+              child: Center(child: OfflineMoneyPanel()),
+            )
+          : SingleChildScrollView(
+              padding: const EdgeInsets.all(AppTokens.screenHorizontalPadding),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  MoneyFormSection(
+                    title: 'Pay with',
+                    child: ChoiceChipRow(
+                      labels: const ['My wallet', 'MTN MoMo', 'Orange Money'],
+                      selectedIndex: _payWith.index,
+                      onSelected: (index) =>
+                          setState(() => _payWith = _PayWith.values[index]),
                     ),
                   ),
-          ),
-        ],
-      ),
+                  if (_payWith != _PayWith.wallet) ...[
+                    const SizedBox(height: AppTokens.formBlockGap),
+                    MoneyTextField(
+                      label: 'Your MoMo number',
+                      controller: _payerPhone,
+                      keyboardType: TextInputType.phone,
+                      onChanged: (_) => setState(() {}),
+                    ),
+                  ],
+                  const SizedBox(height: AppTokens.formBlockGap),
+                  MoneyTextField(
+                    label: 'To',
+                    controller: _to,
+                    hint: 'Phone number or @handle',
+                    keyboardType: TextInputType.text,
+                    helper: _to.text.isEmpty ? null : _receiverType,
+                    onChanged: _lookupRecipient,
+                  ),
+                  const SizedBox(height: AppTokens.formBlockGap),
+                  MoneyTextField(
+                    label: 'Amount',
+                    controller: _amount,
+                    suffix: 'XAF',
+                    keyboardType: TextInputType.number,
+                    helper: '1,000 to 500,000 XAF',
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  const SizedBox(height: AppTokens.formBlockGap),
+                  SummaryCard(
+                    rows: [
+                      ('Amount', '${_amountValue ?? 0} XAF'),
+                      ('Fee', '$_fee XAF'),
+                      ('Recipient gets', '${_amountValue ?? 0} XAF'),
+                      ('You pay in total', '${(_amountValue ?? 0) + _fee} XAF'),
+                    ],
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: AppTokens.formBlockGap),
+                    Text(
+                      _error!,
+                      style: AppTokens.t12.copyWith(color: AppTokens.formError),
+                    ),
+                  ],
+                  const SizedBox(height: AppTokens.formBlockGap),
+                  AppButton(
+                    label: _busy ? 'Please wait' : 'Review and send',
+                    onPressed: _valid && !_busy ? _submit : null,
+                  ),
+                ],
+              ),
+            ),
     );
   }
 }

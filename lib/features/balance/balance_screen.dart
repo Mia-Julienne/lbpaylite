@@ -80,52 +80,43 @@ class _BalanceScreenState extends ConsumerState<BalanceScreen> {
         recentlySynced: recentSync,
         onMenu: () => _scaffoldKey.currentState?.openEndDrawer(),
       ),
-      body: Column(
-        children: [
-          const SandboxBanner(),
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: _refresh,
-              color: AppTokens.primary,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
-                children: [
-                  if (balance.isLoading && snapshot == null)
-                    const SizedBox(height: 100)
-                  else if (panel)
-                    StatePanel(
-                      kind: StatePanelKind.error,
-                      title: 'Can’t load balance',
-                      message: 'Try again to see your current balance.',
-                      actionLabel: 'Try again',
-                      onAction: _refresh,
-                    )
-                  else if (snapshot == null)
-                    StatePanel(
-                      kind: online
-                          ? StatePanelKind.empty
-                          : StatePanelKind.offline,
-                      title: online ? 'No balance yet' : 'You’re offline',
-                      message: online
-                          ? 'Use a pay link to request your first payment.'
-                          : 'Your last balance has been saved. Reconnect to check for updates.',
-                      actionLabel: online ? 'Open pay link' : 'Try again',
-                      onAction: () => online
-                          ? Navigator.of(context).pushNamed('/pay-link')
-                          : _refresh(),
-                    )
-                  else
-                    ..._homeContent(
-                      profile?.displayName ?? '',
-                      snapshot,
-                      transactions,
-                      pots,
-                    ),
-                ],
+      body: RefreshIndicator(
+        onRefresh: _refresh,
+        color: AppTokens.primary,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+          children: [
+            if (balance.isLoading && snapshot == null)
+              const SizedBox(height: 100)
+            else if (panel)
+              StatePanel(
+                kind: StatePanelKind.error,
+                title: 'Can’t load balance',
+                message: 'Try again to see your current balance.',
+                actionLabel: 'Try again',
+                onAction: _refresh,
+              )
+            else if (snapshot == null)
+              StatePanel(
+                kind: online ? StatePanelKind.empty : StatePanelKind.offline,
+                title: online ? 'No balance yet' : 'You’re offline',
+                message: online
+                    ? 'Use a pay link to request your first payment.'
+                    : 'Your last balance has been saved. Reconnect to check for updates.',
+                actionLabel: online ? 'Open pay link' : 'Try again',
+                onAction: () => online
+                    ? Navigator.of(context).pushNamed('/pay-link')
+                    : _refresh(),
+              )
+            else
+              ..._homeContent(
+                profile?.displayName ?? '',
+                snapshot,
+                transactions,
+                pots,
               ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
