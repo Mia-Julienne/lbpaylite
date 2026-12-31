@@ -11,12 +11,14 @@ class TransactionRowData {
     required this.occurredAt,
     required this.amountXaf,
     required this.direction,
+    this.network,
   });
 
   final String counterparty;
   final DateTime occurredAt;
   final int amountXaf;
   final TransactionDirection direction;
+  final String? network;
 }
 
 class TransactionRow extends StatelessWidget {
@@ -33,7 +35,8 @@ class TransactionRow extends StatelessWidget {
     );
 
     return Semantics(
-      label: '${tx.counterparty}, $time, $amount',
+      label:
+          '${tx.counterparty}, $time${tx.network == null ? '' : ', ${_networkName(tx.network!)}'}, $amount',
       child: ExcludeSemantics(
         child: Container(
           decoration: BoxDecoration(
@@ -60,8 +63,12 @@ class TransactionRow extends StatelessWidget {
                       ),
                       SizedBox(height: AppTokens.gap2),
                       Text(
-                        time,
-                        style: AppTokens.t12.copyWith(color: AppTokens.slate600),
+                        tx.network == null
+                            ? time
+                            : '$time · ${_networkName(tx.network!)}',
+                        style: AppTokens.t12.copyWith(
+                          color: AppTokens.slate600,
+                        ),
                       ),
                     ],
                   ),
@@ -85,3 +92,10 @@ class TransactionRow extends StatelessWidget {
     );
   }
 }
+
+String _networkName(String network) => switch (network.toLowerCase()) {
+  'mtn' => 'MTN MoMo',
+  'orange' => 'Orange Money',
+  'wallet' => 'LBPay wallet',
+  _ => network,
+};

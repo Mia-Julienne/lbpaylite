@@ -16,7 +16,9 @@ import '../../widgets/pin_entry_sheet.dart';
 import '../../widgets/state_panel.dart';
 
 class SavingsListScreen extends ConsumerStatefulWidget {
-  const SavingsListScreen({super.key});
+  const SavingsListScreen({this.showBackButton = true, super.key});
+
+  final bool showBackButton;
 
   @override
   ConsumerState<SavingsListScreen> createState() => _SavingsListScreenState();
@@ -53,6 +55,7 @@ class _SavingsListScreenState extends ConsumerState<SavingsListScreen> {
       appBar: DetailTopBar(
         title: 'Savings',
         onBack: () => Navigator.of(context).maybePop(),
+        showBackButton: widget.showBackButton,
       ),
       body: potsState.isLoading && pots.isEmpty
           ? const SizedBox.shrink()

@@ -16,7 +16,9 @@ import '../../widgets/pin_entry_sheet.dart';
 enum _PayWith { wallet, mtn, orange }
 
 class SendMoneyScreen extends ConsumerStatefulWidget {
-  const SendMoneyScreen({super.key});
+  const SendMoneyScreen({this.showBackButton = true, super.key});
+
+  final bool showBackButton;
 
   @override
   ConsumerState<SendMoneyScreen> createState() => _SendMoneyScreenState();
@@ -185,7 +187,11 @@ class _SendMoneyScreenState extends ConsumerState<SendMoneyScreen> {
     final online = ref.watch(connectivityProvider).asData?.value == true;
     return Scaffold(
       backgroundColor: AppTokens.background,
-      appBar: DetailTopBar(title: 'Send money', onBack: _back),
+      appBar: DetailTopBar(
+        title: 'Send money',
+        onBack: _back,
+        showBackButton: widget.showBackButton,
+      ),
       body: !online
           ? const Padding(
               padding: EdgeInsets.all(AppTokens.screenHorizontalPadding),
@@ -261,16 +267,23 @@ class _SendMoneyScreenState extends ConsumerState<SendMoneyScreen> {
 }
 
 class AddMoneyScreen extends _PhoneMoneyScreen {
-  const AddMoneyScreen({super.key}) : super(kind: MoneyKind.deposit);
+  const AddMoneyScreen({super.showTopBar = true, super.key})
+    : super(kind: MoneyKind.deposit);
 }
 
 class WithdrawScreen extends _PhoneMoneyScreen {
-  const WithdrawScreen({super.key}) : super(kind: MoneyKind.withdrawal);
+  const WithdrawScreen({super.showTopBar = true, super.key})
+    : super(kind: MoneyKind.withdrawal);
 }
 
 class _PhoneMoneyScreen extends ConsumerStatefulWidget {
-  const _PhoneMoneyScreen({required this.kind, super.key});
+  const _PhoneMoneyScreen({
+    required this.kind,
+    this.showTopBar = true,
+    super.key,
+  });
   final MoneyKind kind;
+  final bool showTopBar;
 
   @override
   ConsumerState<_PhoneMoneyScreen> createState() => _PhoneMoneyScreenState();
@@ -376,10 +389,12 @@ class _PhoneMoneyScreenState extends ConsumerState<_PhoneMoneyScreen> {
     final online = ref.watch(connectivityProvider).asData?.value == true;
     return Scaffold(
       backgroundColor: AppTokens.background,
-      appBar: DetailTopBar(
-        title: _title,
-        onBack: () => Navigator.of(context).maybePop(),
-      ),
+      appBar: widget.showTopBar
+          ? DetailTopBar(
+              title: _title,
+              onBack: () => Navigator.of(context).maybePop(),
+            )
+          : null,
       body: !online
           ? const Padding(
               padding: EdgeInsets.all(AppTokens.screenHorizontalPadding),

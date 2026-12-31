@@ -17,7 +17,14 @@ import '../../widgets/detail_top_bar.dart';
 import '../../widgets/state_panel.dart';
 
 class PayLinkScreen extends ConsumerStatefulWidget {
-  const PayLinkScreen({super.key});
+  const PayLinkScreen({
+    this.showBackButton = true,
+    this.onModalVisibilityChanged,
+    super.key,
+  });
+
+  final bool showBackButton;
+  final ValueChanged<bool>? onModalVisibilityChanged;
 
   @override
   ConsumerState<PayLinkScreen> createState() => _PayLinkScreenState();
@@ -43,10 +50,9 @@ class _PayLinkScreenState extends ConsumerState<PayLinkScreen> {
   }
 
   Future<void> _createLocalLink() async {
-    await ref.read(payLinkRepositoryProvider).createLocal(
-      url: 'https://lbpay.cm/@username',
-      title: 'Pay Link',
-    );
+    await ref
+        .read(payLinkRepositoryProvider)
+        .createLocal(url: 'https://lbpay.cm/@username', title: 'Pay Link');
   }
 
   Future<void> _copy(String url) async {
@@ -67,7 +73,9 @@ class _PayLinkScreenState extends ConsumerState<PayLinkScreen> {
           color: AppTokens.transparent,
           child: Container(
             height: AppTokens.copyToastHeight,
-            padding: const EdgeInsets.symmetric(horizontal: AppTokens.copyToastPadding),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTokens.copyToastPadding,
+            ),
             alignment: Alignment.centerLeft,
             decoration: BoxDecoration(
               color: AppTokens.emerald50,
@@ -93,56 +101,61 @@ class _PayLinkScreenState extends ConsumerState<PayLinkScreen> {
   }
 
   Future<void> _showShareSheet(String url) async {
-    await AppBottomSheet.show<void>(
-      context,
-      children: [
-        Text(
-          'Share pay link',
-          textAlign: TextAlign.center,
-          style: AppTokens.t20bold.copyWith(color: AppTokens.text),
-        ),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(AppTokens.sharePreviewPadding),
-          decoration: BoxDecoration(
-            color: AppTokens.charcoal100,
-            borderRadius: BorderRadius.circular(AppTokens.sharePreviewRadius),
+    widget.onModalVisibilityChanged?.call(false);
+    try {
+      await AppBottomSheet.show<void>(
+        context,
+        children: [
+          Text(
+            'Share pay link',
+            textAlign: TextAlign.center,
+            style: AppTokens.t20bold.copyWith(color: AppTokens.text),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(AppTokens.sharePreviewPadding),
+            decoration: BoxDecoration(
+              color: AppTokens.charcoal100,
+              borderRadius: BorderRadius.circular(AppTokens.sharePreviewRadius),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Send me a payment:',
+                  style: AppTokens.t12.copyWith(color: AppTokens.charcoal700),
+                ),
+                const SizedBox(height: AppTokens.sharePreviewGap),
+                SelectableText(
+                  url,
+                  style: AppTokens.t16medium.copyWith(color: AppTokens.text),
+                ),
+              ],
+            ),
+          ),
+          Row(
             children: [
-              Text(
-                'Send me a payment:',
-                style: AppTokens.t12.copyWith(color: AppTokens.charcoal700),
+              Expanded(
+                child: AppButton(
+                  label: 'SMS',
+                  variant: AppButtonVariant.outlined,
+                  onPressed: () => _launchSms(url),
+                ),
               ),
-              const SizedBox(height: AppTokens.sharePreviewGap),
-              SelectableText(
-                url,
-                style: AppTokens.t16medium.copyWith(color: AppTokens.text),
+              const SizedBox(width: AppTokens.payLinkButtonGap),
+              Expanded(
+                child: AppButton(
+                  label: 'WhatsApp',
+                  onPressed: () => _launchWhatsApp(url),
+                ),
               ),
             ],
           ),
-        ),
-        Row(
-          children: [
-            Expanded(
-              child: AppButton(
-                label: 'SMS',
-                variant: AppButtonVariant.outlined,
-                onPressed: () => _launchSms(url),
-              ),
-            ),
-            const SizedBox(width: AppTokens.payLinkButtonGap),
-            Expanded(
-              child: AppButton(
-                label: 'WhatsApp',
-                onPressed: () => _launchWhatsApp(url),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
+        ],
+      );
+    } finally {
+      widget.onModalVisibilityChanged?.call(true);
+    }
   }
 
   Future<void> _launchSms(String url) async {
@@ -152,7 +165,9 @@ class _PayLinkScreenState extends ConsumerState<PayLinkScreen> {
 
   Future<void> _launchWhatsApp(String url) async {
     final message = 'Send me a payment: $url';
-    final uri = Uri.parse('https://wa.me/?text=${Uri.encodeComponent(message)}');
+    final uri = Uri.parse(
+      'https://wa.me/?text=${Uri.encodeComponent(message)}',
+    );
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
@@ -174,6 +189,7 @@ class _PayLinkScreenState extends ConsumerState<PayLinkScreen> {
       appBar: DetailTopBar(
         title: 'Pay Link',
         onBack: _back,
+        showBackButton: widget.showBackButton,
         divider: panelShown,
         leftPadding: AppTokens.payLinkTopBarLeftPadding,
         offlineSavedAt: !online && hasData
@@ -183,25 +199,25 @@ class _PayLinkScreenState extends ConsumerState<PayLinkScreen> {
       body: linkState.isLoading
           ? const SizedBox.shrink()
           : linkState.hasError
-              ? _panel(
-                  kind: StatePanelKind.error,
-                  title: 'Can’t load pay link',
-                  message: 'Try again before copying or sharing your link.',
-                  actionLabel: 'Try again',
-                  onAction: _retry,
-                )
-              : link == null
-                  ? _panel(
-                      kind: online ? StatePanelKind.empty : StatePanelKind.offline,
-                      title: online ? 'No pay link yet' : 'You’re offline',
-                      message: online
-                          ? 'Create a link to share when you request a payment.'
-                          : 'Reconnect to load your pay link and QR code.',
-                      actionLabel: online ? 'Create pay link' : 'Try again',
-                      onAction: online ? _createLocalLink : _retry,
-                      compact: !online,
-                    )
-                  : _ready(link),
+          ? _panel(
+              kind: StatePanelKind.error,
+              title: 'Can’t load pay link',
+              message: 'Try again before copying or sharing your link.',
+              actionLabel: 'Try again',
+              onAction: _retry,
+            )
+          : link == null
+          ? _panel(
+              kind: online ? StatePanelKind.empty : StatePanelKind.offline,
+              title: online ? 'No pay link yet' : 'You’re offline',
+              message: online
+                  ? 'Create a link to share when you request a payment.'
+                  : 'Reconnect to load your pay link and QR code.',
+              actionLabel: online ? 'Create pay link' : 'Try again',
+              onAction: online ? _createLocalLink : _retry,
+              compact: !online,
+            )
+          : _ready(link),
     );
   }
 
@@ -215,7 +231,10 @@ class _PayLinkScreenState extends ConsumerState<PayLinkScreen> {
       children: [
         Column(
           children: [
-            Text('Receive money', style: AppTokens.t20medium.copyWith(color: AppTokens.text)),
+            Text(
+              'Receive money',
+              style: AppTokens.t20medium.copyWith(color: AppTokens.text),
+            ),
             const SizedBox(height: AppTokens.gap2),
             Text(
               'Let your customer scan or open your link.',
@@ -238,7 +257,9 @@ class _PayLinkScreenState extends ConsumerState<PayLinkScreen> {
                 color: AppTokens.slate300,
                 width: AppTokens.payLinkBorderWidth,
               ),
-              borderRadius: BorderRadius.circular(AppTokens.payLinkQrCardRadius),
+              borderRadius: BorderRadius.circular(
+                AppTokens.payLinkQrCardRadius,
+              ),
             ),
             child: QrImageView(
               data: link.url,
@@ -264,14 +285,20 @@ class _PayLinkScreenState extends ConsumerState<PayLinkScreen> {
           ),
           child: Row(
             children: [
-              Icon(LucideIcons.link, size: AppTokens.payLinkIconSize, color: AppTokens.surface700),
+              Icon(
+                LucideIcons.link,
+                size: AppTokens.payLinkIconSize,
+                color: AppTokens.surface700,
+              ),
               const SizedBox(width: AppTokens.payLinkFieldGap),
               Expanded(
                 child: Text(
                   _displayUrl(link.url),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTokens.t16medium.copyWith(color: AppTokens.surface700),
+                  style: AppTokens.t16medium.copyWith(
+                    color: AppTokens.surface700,
+                  ),
                 ),
               ),
             ],

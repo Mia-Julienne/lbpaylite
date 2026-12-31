@@ -10,7 +10,9 @@ import '../../widgets/state_panel.dart';
 import '../../widgets/transaction_row.dart';
 
 class HistoryScreen extends ConsumerStatefulWidget {
-  const HistoryScreen({super.key});
+  const HistoryScreen({this.showBackButton = true, super.key});
+
+  final bool showBackButton;
 
   @override
   ConsumerState<HistoryScreen> createState() => _HistoryScreenState();
@@ -54,6 +56,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       appBar: DetailTopBar(
         title: 'History',
         onBack: _backToBalance,
+        showBackButton: widget.showBackButton,
         divider: panelVisible,
         offlineSavedAt: offline && hasRows
             ? formatSavedAt(savedAt ?? DateTime.now())
@@ -172,6 +175,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       direction: record.amountXaf > 0
           ? TransactionDirection.incoming
           : TransactionDirection.outgoing,
+      network: record.network,
     ),
   );
 

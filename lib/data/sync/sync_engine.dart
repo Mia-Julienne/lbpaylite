@@ -6,6 +6,7 @@ import '../local/local_database.dart';
 import '../remote/api_client.dart';
 import '../repositories/balance_repository.dart';
 import '../repositories/pay_link_repository.dart';
+import '../repositories/profile_repository.dart';
 import '../repositories/savings_repository.dart';
 import '../repositories/sync_meta_repository.dart';
 import '../repositories/transaction_repository.dart';
@@ -19,6 +20,7 @@ class SyncEngine {
     required this.payLinkRepository,
     required this.savingsRepository,
     required this.syncMetaRepository,
+    required this.profileRepository,
   });
 
   final LocalDatabase localDatabase;
@@ -28,10 +30,17 @@ class SyncEngine {
   final PayLinkRepository payLinkRepository;
   final SavingsRepository savingsRepository;
   final SyncMetaRepository syncMetaRepository;
+  final ProfileRepository profileRepository;
   Future<void>? _inFlight;
   var _requestedGeneration = 0;
+  var _cancelled = false;
+
+  void cancel() {
+    _cancelled = true;
+  }
 
   Future<void> sync() {
+    if (_cancelled) return Future<void>.value();
     final current = _inFlight;
     _requestedGeneration += 1;
     if (current != null) return current;
@@ -45,12 +54,14 @@ class SyncEngine {
   Future<void> _drainSyncRequests() async {
     var completedGeneration = 0;
     while (completedGeneration != _requestedGeneration) {
+      if (_cancelled) return;
       completedGeneration = _requestedGeneration;
       await _performSync();
     }
   }
 
   Future<void> _performSync() async {
+    if (_cancelled) return;
     final db = await localDatabase.database;
     final cursorRows = await db.query(
       'sync_meta',
@@ -77,6 +88,7 @@ class SyncEngine {
         'cursor': cursor,
         'ops': firstPage ? ops : const <Map<String, Object?>>[],
       });
+      if (_cancelled) return;
       await _applyPage(response, outboxRows: firstPage ? outboxRows : const []);
       final nextCursor = response['cursor'];
       if (nextCursor is! String && nextCursor is! num) {
@@ -91,6 +103,9 @@ class SyncEngine {
       hasMore = response['has_more'] == true;
       firstPage = false;
     }
+    if (_cancelled) return;
+    await profileRepository.refreshFromServer();
+    if (_cancelled) return;
     await syncMetaRepository.save(lastSyncedAt: DateTime.now());
   }
 
@@ -177,6 +192,7 @@ class SyncEngine {
           'status': row['status'] ?? 'success',
           'step': row['step'],
           'reference': row['reference'],
+          'network': row['network'],
           'note': kind,
           'created_at': _dateString(row['created_at']),
           'server_seq': _int(row['server_seq']),

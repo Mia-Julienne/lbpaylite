@@ -8,6 +8,7 @@ class DetailTopBar extends StatelessWidget implements PreferredSizeWidget {
   const DetailTopBar({
     required this.title,
     required this.onBack,
+    this.showBackButton = true,
     this.divider = false,
     this.leftPadding = AppTokens.topBarHorizontalPadding,
     this.offlineSavedAt,
@@ -16,6 +17,7 @@ class DetailTopBar extends StatelessWidget implements PreferredSizeWidget {
 
   final String title;
   final VoidCallback onBack;
+  final bool showBackButton;
   final bool divider;
   final double leftPadding;
   final String? offlineSavedAt;
@@ -58,30 +60,32 @@ class DetailTopBar extends StatelessWidget implements PreferredSizeWidget {
         ),
         child: Row(
           children: [
-            Semantics(
-              button: true,
-              label: 'Back',
-              child: ExcludeSemantics(
-                child: Material(
-                  color: AppTokens.transparent,
-                  shape: const CircleBorder(),
-                  child: InkWell(
-                    onTap: onBack,
-                    customBorder: const CircleBorder(),
-                    child: SizedBox(
-                      width: AppTokens.backTargetSize,
-                      height: AppTokens.backTargetSize,
-                      child: Icon(
-                        LucideIcons.arrowLeft,
-                        size: AppTokens.backIconSize,
-                        color: AppTokens.text,
+            if (showBackButton) ...[
+              Semantics(
+                button: true,
+                label: 'Back',
+                child: ExcludeSemantics(
+                  child: Material(
+                    color: AppTokens.transparent,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      onTap: onBack,
+                      customBorder: const CircleBorder(),
+                      child: SizedBox(
+                        width: AppTokens.backTargetSize,
+                        height: AppTokens.backTargetSize,
+                        child: Icon(
+                          LucideIcons.arrowLeft,
+                          size: AppTokens.backIconSize,
+                          color: AppTokens.text,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-            SizedBox(width: AppTokens.gap5),
+              SizedBox(width: AppTokens.gap5),
+            ],
             Expanded(
               child: Text(
                 title,

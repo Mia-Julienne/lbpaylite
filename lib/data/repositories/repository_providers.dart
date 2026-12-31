@@ -10,6 +10,7 @@ import 'sync_meta_repository.dart';
 import 'transaction_repository.dart';
 import 'money_repository.dart';
 import 'savings_repository.dart';
+import 'profile_repository.dart';
 import '../remote/api_client.dart';
 import '../sync/sync_engine.dart';
 
@@ -33,16 +34,18 @@ final apiClientProvider = Provider<ApiClient>((ref) {
   return client;
 });
 
-final moneyRepositoryProvider = Provider<MoneyRepository>(
-  (ref) => MoneyRepository(
+final moneyRepositoryProvider = Provider<MoneyRepository>((ref) {
+  final repository = MoneyRepository(
     ref.watch(localDatabaseProvider),
     ref.watch(apiClientProvider),
     onSuccessfulMoneyAction: () => ref.read(syncEngineProvider).sync(),
-  ),
-);
+  );
+  ref.onDispose(repository.cancelPendingPolling);
+  return repository;
+});
 
 final syncEngineProvider = Provider<SyncEngine>((ref) {
-  return SyncEngine(
+  final engine = SyncEngine(
     localDatabase: ref.watch(localDatabaseProvider),
     apiClient: ref.watch(apiClientProvider),
     balanceRepository: ref.watch(balanceRepositoryProvider),
@@ -50,7 +53,10 @@ final syncEngineProvider = Provider<SyncEngine>((ref) {
     payLinkRepository: ref.watch(payLinkRepositoryProvider),
     savingsRepository: ref.watch(savingsRepositoryProvider),
     syncMetaRepository: ref.watch(syncMetaRepositoryProvider),
+    profileRepository: ref.watch(profileRepositoryProvider),
   );
+  ref.onDispose(engine.cancel);
+  return engine;
 });
 
 final savingsRepositoryProvider = Provider<SavingsRepository>(
@@ -93,6 +99,17 @@ final payLinkRepositoryProvider = Provider<PayLinkRepository>(
 final syncMetaRepositoryProvider = Provider<SyncMetaRepository>(
   (ref) => SyncMetaRepository(ref.watch(localDatabaseProvider)),
 );
+
+final profileRepositoryProvider = Provider<ProfileRepository>(
+  (ref) => ProfileRepository(
+    ref.watch(localDatabaseProvider),
+    ref.watch(apiClientProvider),
+  ),
+);
+
+final localProfileProvider = StreamProvider<LocalProfile?>((ref) {
+  return ref.watch(profileRepositoryProvider).watchProfile();
+});
 
 final balanceSnapshotProvider = StreamProvider((ref) {
   return ref.watch(balanceRepositoryProvider).watchSnapshot();

@@ -13,7 +13,7 @@ class LocalDatabase {
       _path = inMemoryDatabasePath;
 
   static const databaseName = 'lbpay_lite.db';
-  static const schemaVersion = 5;
+  static const schemaVersion = 6;
 
   static final List<DatabaseMigration> migrations = [
     (database) async {
@@ -146,6 +146,17 @@ class LocalDatabase {
         )
       ''');
     },
+    (database) async {
+      await _ensureColumn(database, 'profile', 'email', 'TEXT');
+      await _ensureColumn(database, 'profile', 'phone', 'TEXT');
+      await _ensureColumn(database, 'profile', 'created_at', 'TEXT');
+      await _ensureColumn(
+        database,
+        'profile',
+        'kyc_level',
+        'INTEGER NOT NULL DEFAULT 0',
+      );
+    },
   ];
 
   static Future<void> _ensureColumn(
@@ -269,5 +280,20 @@ class LocalDatabase {
     final opened = _database;
     _database = null;
     if (opened != null) await (await opened).close();
+  }
+
+  Future<void> clearAllTables() async {
+    final db = await database;
+    final tables = await db.rawQuery(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+    );
+    await db.transaction((txn) async {
+      for (final row in tables) {
+        final name = row['name'] as String?;
+        if (name == null) continue;
+        final quotedName = '"${name.replaceAll('"', '""')}"';
+        await txn.delete(quotedName);
+      }
+    });
   }
 }

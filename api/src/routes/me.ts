@@ -13,6 +13,7 @@ interface ProfileRow {
   display_name: string | null;
   kyc_level: number;
   pin_set: boolean;
+  created_at: Date;
 }
 
 function asyncHandler(handler: RequestHandler): RequestHandler {
@@ -28,7 +29,7 @@ export function createMeRouter(pool: Pool, config: AppConfig): Router {
     '/',
     asyncHandler(async (request, response) => {
       const result = await pool.query<ProfileRow>(
-        `SELECT id, email, phone, handle, display_name, kyc_level,
+        `SELECT id, email, phone, handle, display_name, kyc_level, created_at,
                 pin_hash IS NOT NULL AS pin_set
            FROM users
           WHERE id = $1`,
@@ -44,6 +45,7 @@ export function createMeRouter(pool: Pool, config: AppConfig): Router {
           phone: user.phone,
           handle: user.handle,
           display_name: user.display_name,
+          created_at: user.created_at,
         },
         kyc_level: user.kyc_level,
         pin_set: user.pin_set,

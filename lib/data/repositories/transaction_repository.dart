@@ -17,6 +17,7 @@ class TransactionRecord {
     this.step,
     this.reference,
     this.note,
+    this.network,
     this.serverSeq,
   });
 
@@ -28,6 +29,7 @@ class TransactionRecord {
   final String? step;
   final String? reference;
   final String? note;
+  final String? network;
   final DateTime createdAt;
   final int? serverSeq;
 
@@ -38,6 +40,7 @@ class TransactionRecord {
         amountXaf: _int(map['amount_xaf']),
         status: map['status']! as String,
         note: map['note'] as String?,
+        network: map['network'] as String?,
         feeXaf: _int(map['fee_xaf']),
         step: map['step'] as String?,
         reference: map['reference'] as String?,
@@ -57,6 +60,7 @@ class TransactionRecord {
     'step': step,
     'reference': reference,
     'note': note,
+    'network': network,
     'created_at': createdAt.toUtc().toIso8601String(),
     'server_seq': serverSeq,
   };

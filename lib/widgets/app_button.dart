@@ -12,6 +12,8 @@ class AppButton extends StatefulWidget {
     this.leadingIcon,
     this.trailingIcon,
     this.foregroundColor,
+    this.backgroundColor,
+    this.borderColor,
     this.semanticLabel,
     super.key,
   });
@@ -22,6 +24,8 @@ class AppButton extends StatefulWidget {
   final IconData? leadingIcon;
   final IconData? trailingIcon;
   final Color? foregroundColor;
+  final Color? backgroundColor;
+  final Color? borderColor;
   final String? semanticLabel;
 
   @override
@@ -33,13 +37,15 @@ class _AppButtonState extends State<AppButton> {
 
   bool get _enabled => widget.onPressed != null;
 
-  Color get _backgroundColor => switch (widget.variant) {
-    AppButtonVariant.filled =>
-      _pressed ? AppTokens.emerald800 : AppTokens.primary,
-    AppButtonVariant.outlined =>
-      _pressed ? AppTokens.emerald50 : AppTokens.background,
-    AppButtonVariant.text => AppTokens.transparent,
-  };
+  Color get _backgroundColor =>
+      widget.backgroundColor ??
+      switch (widget.variant) {
+        AppButtonVariant.filled =>
+          _pressed ? AppTokens.emerald800 : AppTokens.primary,
+        AppButtonVariant.outlined =>
+          _pressed ? AppTokens.emerald50 : AppTokens.background,
+        AppButtonVariant.text => AppTokens.transparent,
+      };
 
   Color get _foregroundColor =>
       widget.foregroundColor ??
@@ -58,8 +64,8 @@ class _AppButtonState extends State<AppButton> {
   Widget build(BuildContext context) {
     final foreground = _foregroundColor;
     final side = widget.variant == AppButtonVariant.outlined
-        ? const BorderSide(
-            color: AppTokens.primary,
+        ? BorderSide(
+            color: widget.borderColor ?? AppTokens.primary,
             width: AppTokens.appButtonBorderWidth,
           )
         : BorderSide.none;

@@ -4,13 +4,17 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:lbpay_lite/core/format.dart';
 import 'package:lbpay_lite/core/tokens.dart';
 import 'package:lbpay_lite/data/repositories/balance_repository.dart';
+import 'package:lbpay_lite/data/repositories/profile_repository.dart';
 import 'package:lbpay_lite/data/repositories/repository_providers.dart';
 import 'package:lbpay_lite/data/repositories/sync_meta_repository.dart';
 import 'package:lbpay_lite/data/repositories/transaction_repository.dart';
 import 'package:lbpay_lite/features/balance/balance_screen.dart';
+import 'package:lbpay_lite/features/account/account_screen.dart';
 import 'package:lbpay_lite/features/auth/login_screen.dart';
 import 'package:lbpay_lite/features/auth/register_screen.dart';
 import 'package:lbpay_lite/features/history/history_screen.dart';
+import 'package:lbpay_lite/app_shell.dart';
+import 'package:lbpay_lite/app_navigation.dart';
 import 'package:lbpay_lite/features/placeholder/placeholder_screen.dart';
 import 'package:lbpay_lite/widgets/transaction_row.dart';
 import 'package:material_ui/material_ui.dart';
@@ -99,7 +103,7 @@ void main() {
   });
 
   testWidgets(
-    'balance uses cached data, masks the amount, and shows quick links',
+    'balance uses cached data, masks the amount, and leaves room for recent payments',
     (tester) async {
       await tester.pumpWidget(
         _balanceApp(
@@ -117,20 +121,83 @@ void main() {
       expect(find.text('Recent payments'), findsOneWidget);
       expect(find.text('Amina Njoya'), findsOneWidget);
       expect(find.text('Marché Central'), findsOneWidget);
-      expect(find.text('Add money'), findsOneWidget);
-      expect(find.text('Withdraw'), findsOneWidget);
-      expect(find.text('Savings'), findsOneWidget);
+      expect(find.text('Add money'), findsNothing);
+      expect(find.text('Withdraw'), findsNothing);
+      expect(find.text('Savings'), findsNothing);
 
       await tester.tap(find.bySemanticsLabel('Hide balance'));
       await tester.pump();
       expect(find.text('•••••• XAF'), findsOneWidget);
-
-      await tester.tap(find.bySemanticsLabel('Add money'));
-      await tester.pumpAndSettle();
-      expect(find.text('Add money'), findsOneWidget);
-      expect(find.text('LB Pay Lite'), findsNothing);
     },
   );
+
+  for (final width in [320.0, 360.0, 412.0]) {
+    testWidgets('bottom navigation fits at $width dp and 130% text scale', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 760);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(1.3)),
+            child: child!,
+          ),
+          home: const Scaffold(
+            body: SizedBox.expand(),
+            bottomNavigationBar: BottomTabBar(
+              selected: MainTab.home,
+              onSelected: _ignoreTab,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.bySemanticsLabel('Home, Tab 4 of 7'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Add to wallet, Tab 5 of 7'),
+        findsOneWidget,
+      );
+    });
+  }
+
+  testWidgets('account shows the profile details cached by sync', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          localProfileProvider.overrideWith(
+            (ref) => Stream.value(
+              LocalProfile(
+                id: 'user-one',
+                handle: 'emma',
+                displayName: 'Emma Julienne',
+                email: 'emma@example.test',
+                phone: '237681234567',
+                createdAt: DateTime(2026, 10, 14),
+                kycLevel: 2,
+              ),
+            ),
+          ),
+        ],
+        child: const MaterialApp(home: AccountScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('EJ'), findsOneWidget);
+    expect(find.text('Emma Julienne'), findsNWidgets(2));
+    expect(find.text('emma@example.test'), findsOneWidget);
+    expect(find.text('+237 681 234 567'), findsOneWidget);
+    expect(find.text('@emma'), findsNWidgets(2));
+    expect(find.text('14 Oct 2026'), findsOneWidget);
+    expect(find.text('Level 2'), findsOneWidget);
+    expect(find.bySemanticsLabel('Log out of LBPay Lite'), findsOneWidget);
+  });
 
   testWidgets('balance shows the offline panel when no balance is cached', (
     tester,
@@ -249,6 +316,8 @@ void main() {
     expect(find.text('Can’t load history'), findsOneWidget);
   });
 }
+
+void _ignoreTab(MainTab _) {}
 
 final _incoming = TransactionRecord(
   id: 'incoming',

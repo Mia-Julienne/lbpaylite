@@ -29,6 +29,18 @@ void main() {
     ),
   );
 
+  Future<Database> createVersionFive(String path) => factory.openDatabase(
+    path,
+    options: OpenDatabaseOptions(
+      version: 5,
+      onCreate: (db, _) async {
+        for (var version = 1; version <= 5; version++) {
+          await LocalDatabase.migrations[version - 1](db);
+        }
+      },
+    ),
+  );
+
   test(
     'v1 to v2 preserves transactions and adds money and savings schema',
     () async {
@@ -120,4 +132,45 @@ void main() {
       throwsA(isA<DatabaseException>()),
     );
   });
+
+  test(
+    'v5 to v6 adds account profile fields and preserves existing profile',
+    () async {
+      final path = 'lbpay-v5-to-v6-${DateTime.now().microsecondsSinceEpoch}.db';
+      final oldDatabase = await createVersionFive(path);
+      await oldDatabase.insert('profile', {
+        'id': 'existing-user',
+        'handle': 'emma',
+        'display_name': 'Emma Julienne',
+      });
+      await oldDatabase.close();
+
+      final database = await factory.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: 6,
+          onUpgrade: (db, oldVersion, newVersion) async {
+            for (
+              var version = oldVersion + 1;
+              version <= newVersion;
+              version++
+            ) {
+              await LocalDatabase.migrations[version - 1](db);
+            }
+          },
+        ),
+      );
+      addTearDown(database.close);
+
+      final columns = await database.rawQuery('PRAGMA table_info(profile)');
+      expect(
+        columns.map((row) => row['name']),
+        containsAll(['email', 'phone', 'created_at', 'kyc_level']),
+      );
+      final profile = (await database.query('profile')).single;
+      expect(profile['id'], 'existing-user');
+      expect(profile['display_name'], 'Emma Julienne');
+      expect(profile['kyc_level'], 0);
+    },
+  );
 }

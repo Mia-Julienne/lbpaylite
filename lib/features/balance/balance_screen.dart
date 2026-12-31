@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app_navigation.dart';
 import '../../core/format.dart';
 import '../../core/tokens.dart';
 import '../../data/repositories/balance_repository.dart';
@@ -14,7 +15,9 @@ import '../../widgets/sync_pill.dart';
 import '../../widgets/transaction_row.dart';
 
 class BalanceScreen extends ConsumerStatefulWidget {
-  const BalanceScreen({super.key});
+  const BalanceScreen({this.onNavigateTab, super.key});
+
+  final ValueChanged<MainTab>? onNavigateTab;
 
   @override
   ConsumerState<BalanceScreen> createState() => _BalanceScreenState();
@@ -34,7 +37,14 @@ class _BalanceScreenState extends ConsumerState<BalanceScreen> {
     ref.invalidate(syncMetaProvider);
   }
 
-  void _open(String route) => Navigator.of(context).pushNamed(route);
+  void _open(MainTab tab, String route) {
+    final navigate = widget.onNavigateTab;
+    if (navigate != null) {
+      navigate(tab);
+    } else {
+      Navigator.of(context).pushNamed(route);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -130,7 +140,7 @@ class _BalanceScreenState extends ConsumerState<BalanceScreen> {
                 message: 'Use a pay link to request your first payment.',
                 actionLabel: 'Open pay link',
                 padding: AppTokens.statePanelCompactPadding,
-                onAction: () => _open('/pay-link'),
+                onAction: () => _open(MainTab.receive, '/pay-link'),
               ),
       );
     }
@@ -154,7 +164,7 @@ class _BalanceScreenState extends ConsumerState<BalanceScreen> {
                 label: 'Send',
                 variant: AppButtonVariant.outlined,
                 leadingIcon: LucideIcons.arrowUpRight,
-                onPressed: () => _open('/send'),
+                onPressed: () => _open(MainTab.send, '/send'),
               ),
             ),
             const SizedBox(width: AppTokens.balanceActionGap),
@@ -162,33 +172,7 @@ class _BalanceScreenState extends ConsumerState<BalanceScreen> {
               child: AppButton(
                 label: 'Pay link',
                 leadingIcon: LucideIcons.qrCode,
-                onPressed: () => _open('/pay-link'),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppTokens.balanceBlockGap),
-        Row(
-          children: [
-            Expanded(
-              child: _QuickLink(
-                label: 'Add money',
-                icon: LucideIcons.plus,
-                onPressed: () => _open('/add-money'),
-              ),
-            ),
-            Expanded(
-              child: _QuickLink(
-                label: 'Withdraw',
-                icon: LucideIcons.arrowDownToLine,
-                onPressed: () => _open('/withdraw'),
-              ),
-            ),
-            Expanded(
-              child: _QuickLink(
-                label: 'Savings',
-                icon: LucideIcons.piggyBank,
-                onPressed: () => _open('/savings'),
+                onPressed: () => _open(MainTab.receive, '/pay-link'),
               ),
             ),
           ],
@@ -207,7 +191,7 @@ class _BalanceScreenState extends ConsumerState<BalanceScreen> {
               label: 'View all transactions',
               child: ExcludeSemantics(
                 child: InkWell(
-                  onTap: () => _open('/history'),
+                  onTap: () => _open(MainTab.history, '/history'),
                   child: SizedBox(
                     height: AppTokens.backTargetSize,
                     child: Row(
@@ -253,6 +237,7 @@ class _BalanceScreenState extends ConsumerState<BalanceScreen> {
       direction: record.amountXaf > 0
           ? TransactionDirection.incoming
           : TransactionDirection.outgoing,
+      network: record.network,
     ),
   );
 
@@ -369,48 +354,4 @@ class _BalanceCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _QuickLink extends StatelessWidget {
-  const _QuickLink({
-    required this.label,
-    required this.icon,
-    required this.onPressed,
-  });
-
-  final String label;
-  final IconData icon;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: label,
-    child: ExcludeSemantics(
-      child: InkWell(
-        onTap: onPressed,
-        child: SizedBox(
-          height: AppTokens.quickLinkHeight,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: AppTokens.quickLinkIconSize,
-                color: AppTokens.primary,
-              ),
-              const SizedBox(width: AppTokens.quickLinkGap),
-              Flexible(
-                child: Text(
-                  label,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTokens.t14medium.copyWith(color: AppTokens.primary),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
 }

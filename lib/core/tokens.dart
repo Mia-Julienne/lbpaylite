@@ -90,6 +90,21 @@ abstract final class AppTokens {
   static const historyListTopPadding = 6.0;
   static const historyListGap = 8.0;
   static const historyPageSize = 30;
+  static const bottomNavigationHeight = 64.0;
+  static const bottomNavigationPillWidth = 44.0;
+  static const bottomNavigationPillHeight = 30.0;
+  static const bottomNavigationPillRadius = 15.0;
+  static const bottomNavigationIconSize = 24.0;
+  static const bottomNavigationLabel = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 11,
+    height: 14 / 11,
+    fontWeight: FontWeight.w500,
+  );
+  static const bottomNavigationAnimation = Duration(milliseconds: 180);
+  static const bottomNavigationSelectedScale = 1.18;
+  static const bottomNavigationSelectedLift = 2.0;
+  static const bottomNavigationShadowOffset = Offset(0, -1);
 
   static const payLinkBodyVerticalPadding = 13.0;
   static const payLinkBodyGap = 20.0;
@@ -228,6 +243,24 @@ abstract final class AppTokens {
   static const transactionHorizontalPadding = 16.0;
   static const transactionVerticalPadding = 8.0;
   static const transactionInnerVerticalPadding = 9.0;
+  static const accountCardRadius = 12.0;
+  static const accountCardPadding = 16.0;
+  static const accountAvatarSize = 56.0;
+  static const accountAvatarText = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 20,
+    height: 28 / 20,
+    fontWeight: FontWeight.bold,
+  );
+  static const accountNameText = TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 18,
+    height: 26 / 18,
+    fontWeight: FontWeight.bold,
+  );
+  static const accountDetailGap = 16.0;
+  static const accountRowGap = 4.0;
+  static const accountBorderWidth = 1.0;
 
   static const statePanelRadius = 16.0;
   static const statePanelPadding = 24.0;

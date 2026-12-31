@@ -70,6 +70,11 @@ class MoneyRepository {
   final ApiClient apiClient;
   final Future<void> Function()? onSuccessfulMoneyAction;
   static const _uuid = Uuid();
+  var _pollGeneration = 0;
+
+  void cancelPendingPolling() {
+    _pollGeneration++;
+  }
 
   static int feeFor(int amountXaf, int basisPoints) =>
       (amountXaf * basisPoints + 9999) ~/ 10000;
@@ -232,12 +237,18 @@ class MoneyRepository {
     MoneyTransaction initial, {
     Duration interval = const Duration(seconds: 3),
     Duration maxDuration = const Duration(minutes: 2),
+    int? generation,
   }) async {
+    final pollGeneration = generation ?? _pollGeneration;
     var current = initial;
     final end = DateTime.now().add(maxDuration);
-    while (current.isPending && DateTime.now().isBefore(end)) {
+    while (current.isPending &&
+        pollGeneration == _pollGeneration &&
+        DateTime.now().isBefore(end)) {
       await Future<void>.delayed(interval);
-      if (DateTime.now().isAfter(end)) break;
+      if (pollGeneration != _pollGeneration || DateTime.now().isAfter(end)) {
+        break;
+      }
       try {
         current = await checkStatus(current.id, current.kind);
       } on ApiException catch (error) {
@@ -293,10 +304,12 @@ class MoneyRepository {
   }
 
   Future<void> resumePending() async {
+    final generation = _pollGeneration;
     final pending = await pendingTransactions();
     for (final transaction in pending) {
+      if (generation != _pollGeneration) return;
       try {
-        await poll(transaction);
+        await poll(transaction, generation: generation);
       } on ApiException {
         // Keep the local pending transaction so the next launch can try again.
       }

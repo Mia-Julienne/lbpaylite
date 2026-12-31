@@ -6,13 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'app_navigation.dart';
+import 'app_shell.dart';
 import 'core/theme.dart';
 import 'core/tokens.dart';
 import 'data/repositories/repository_providers.dart';
 import 'data/repositories/money_repository.dart';
 import 'dev/dev_seeder.dart';
 import 'dev/preview_page.dart';
-import 'features/balance/balance_screen.dart';
 import 'features/auth/login_screen.dart';
 import 'features/auth/register_screen.dart';
 import 'features/history/history_screen.dart';
@@ -33,7 +33,7 @@ Future<void> main() async {
     preview_database.configurePreviewDatabase();
   }
   final container = ProviderContainer();
-  runApp(UncontrolledProviderScope(container: container, child: const MyApp()));
+  runApp(AppProviderRoot(container: container, child: const MyApp()));
   if (kDebugMode) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final seeder = DevSeeder(container.read(localDatabaseProvider));
@@ -44,6 +44,47 @@ Future<void> main() async {
       }
     });
   }
+}
+
+class AppProviderRoot extends StatefulWidget {
+  const AppProviderRoot({
+    required this.container,
+    required this.child,
+    super.key,
+  });
+
+  final ProviderContainer container;
+  final Widget child;
+
+  @override
+  State<AppProviderRoot> createState() => AppProviderRootState();
+}
+
+class AppProviderRootState extends State<AppProviderRoot> {
+  late ProviderContainer _container = widget.container;
+
+  @override
+  void initState() {
+    super.initState();
+    resetAppProviderContainer = reset;
+  }
+
+  void reset() {
+    final oldContainer = _container;
+    setState(() => _container = ProviderContainer());
+    WidgetsBinding.instance.addPostFrameCallback((_) => oldContainer.dispose());
+  }
+
+  @override
+  void dispose() {
+    if (resetAppProviderContainer == reset) resetAppProviderContainer = null;
+    _container.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      UncontrolledProviderScope(container: _container, child: widget.child);
 }
 
 class MyApp extends StatelessWidget {
@@ -163,7 +204,7 @@ class _AuthGateState extends ConsumerState<AuthGate>
     final token = tokenState.asData?.value;
     if (token != null && token.isNotEmpty) {
       _startAuthenticatedWork(token);
-      return const BalanceScreen();
+      return const MainShell();
     }
     _syncTimer?.cancel();
     _syncTimer = null;

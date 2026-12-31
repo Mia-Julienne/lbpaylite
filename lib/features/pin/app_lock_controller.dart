@@ -413,6 +413,12 @@ class AppLockController extends Notifier<AppLockState> {
   }
 
   Future<void> logout() async {
+    ref.read(syncEngineProvider).cancel();
+    ref.read(moneyRepositoryProvider).cancelPendingPolling();
+    ref.invalidate(syncEngineProvider);
+    ref.invalidate(moneyRepositoryProvider);
+    ref.invalidate(apiClientProvider);
+    await ref.read(localDatabaseProvider).clearAllTables();
     await _pinStore.clear();
     for (final key in [
       _biometricEnabledKey,
@@ -426,8 +432,14 @@ class AppLockController extends Notifier<AppLockState> {
     }
     _leaveNextSessionUnlocked = false;
     state = const AppLockState();
-    ref.invalidate(authTokenProvider);
-    appNavigatorKey.currentState?.pushNamedAndRemoveUntil('/', (_) => false);
+    final resetProviders = resetAppProviderContainer;
+    if (resetProviders != null) {
+      appNavigatorKey.currentState?.pushNamedAndRemoveUntil('/', (_) => false);
+      resetProviders();
+    } else {
+      ref.invalidate(authTokenProvider);
+      appNavigatorKey.currentState?.pushNamedAndRemoveUntil('/', (_) => false);
+    }
   }
 
   Future<void> _clearPinFailures() async {
