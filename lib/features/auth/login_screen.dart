@@ -110,6 +110,28 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ? _login
                       : null,
                 ),
+                const SizedBox(height: AppTokens.formBlockGap),
+                Center(
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        "Don't have an account?",
+                        style: AppTokens.t14.copyWith(
+                          color: AppTokens.slate600,
+                        ),
+                      ),
+                      AppButton(
+                        label: 'Register',
+                        variant: AppButtonVariant.text,
+                        semanticLabel: 'Register for a new account',
+                        onPressed: () =>
+                            Navigator.of(context).pushNamed('/register'),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),

@@ -31,6 +31,31 @@ export function createApp(dependencies: {
   // reflects the original client connection and rate limits see the client IP.
   app.set('trust proxy', 1);
   app.use(helmet());
+  if (process.env.NODE_ENV !== 'production') {
+    const localPreviewOrigins = new Set([
+      'http://localhost:8080',
+      'http://127.0.0.1:8080',
+    ]);
+    app.use((request, response, next) => {
+      const origin = request.get('Origin');
+      if (!origin || !localPreviewOrigins.has(origin)) {
+        next();
+        return;
+      }
+      response.setHeader('Access-Control-Allow-Origin', origin);
+      response.setHeader('Vary', 'Origin');
+      response.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, OPTIONS');
+      response.setHeader(
+        'Access-Control-Allow-Headers',
+        'Accept, Authorization, Content-Type, Idempotency-Key',
+      );
+      if (request.method === 'OPTIONS') {
+        response.status(204).end();
+        return;
+      }
+      next();
+    });
+  }
   app.use((request, response, next) => {
     const requestId = randomUUID();
     response.setHeader('X-Request-Id', requestId);

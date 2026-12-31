@@ -191,6 +191,18 @@ class ApiClient {
     Map<String, Object?> body,
   ) => _send('POST', path, body: body, authenticated: false);
 
+  Future<Map<String, dynamic>> postWithBearerToken(
+    String path,
+    Map<String, Object?> body, {
+    required String bearerToken,
+  }) => _send(
+    'POST',
+    path,
+    body: body,
+    authenticated: false,
+    bearerToken: bearerToken,
+  );
+
   Future<Map<String, dynamic>> patch(String path, Map<String, Object?> body) =>
       _send('PATCH', path, body: body);
 
@@ -200,6 +212,7 @@ class ApiClient {
     Map<String, Object?>? body,
     String? idempotencyKey,
     bool authenticated = true,
+    String? bearerToken,
   }) async {
     if (!await (_onlineCheck ?? _checkOnline)()) {
       throw const ApiException(
@@ -222,6 +235,8 @@ class ApiClient {
       if (token == null || token.isEmpty) {
         throw const ApiException(401, 'AUTH_REQUIRED', 'Sign in to continue.');
       }
+    } else {
+      token = bearerToken;
     }
 
     final uri = Uri.parse(apiBaseUrl).resolve(path);
