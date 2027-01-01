@@ -169,9 +169,10 @@ class ApiClient {
   ApiClient({
     required this.secureStorage,
     http.Client? client,
-    this._onlineCheck,
+    Future<bool> Function()? onlineCheck,
     this.onAuthExpired,
-  }) : _client = client ?? http.Client();
+  }) : _client = client ?? http.Client(),
+       _onlineCheck = onlineCheck;
 
   final FlutterSecureStorage secureStorage;
   final http.Client _client;

@@ -1,9 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'app_auth_gate.dart';
 import 'app_navigation.dart';
@@ -28,6 +29,7 @@ import 'startup/startup_gate.dart';
 void main() => runLbPayLite();
 
 void runLbPayLite({void Function()? configureWebDatabase}) {
+  LucideIcons.forceCompileTimeTreeShaking();
   WidgetsFlutterBinding.ensureInitialized();
   configureSecureScreen();
   configureWebDatabase?.call();

@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../core/tokens.dart';
 
@@ -18,7 +18,7 @@ class SplashScreen extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Image.asset(
-                'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png',
+                'assets/branding/lbpay_lite_wallet.png',
                 width: AppTokens.splashLogoSize,
                 height: AppTokens.splashLogoSize,
                 fit: BoxFit.contain,

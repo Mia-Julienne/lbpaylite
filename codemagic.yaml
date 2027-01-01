@@ -5,7 +5,7 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 20
     environment:
-      flutter: stable
+      flutter: 3.29.3
     scripts:
       - name: Get Flutter packages
         script: flutter pub get
@@ -26,7 +26,10 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 30
     environment:
-      flutter: stable
+      flutter: 3.29.3
+      vars:
+        SIZE_LIMIT_BYTES: "10000000"
+        ENFORCE_SIZE_LIMIT: "true"
       groups:
         - api_config
       java: 17
@@ -140,10 +143,12 @@ workflows:
             build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk \
             build/app/outputs/flutter-apk/app-arm64-v8a-release.apk; do
             bytes=$(stat -f%z "$apk")
-            if [ "$bytes" -gt 10000000 ]; then
+            size_limit_bytes="${SIZE_LIMIT_BYTES:-10000000}"
+            if [ "$bytes" -gt "$size_limit_bytes" ]; then
               size_mb=$(awk -v bytes="$bytes" 'BEGIN { printf "%.2f", bytes / 1000000 }')
               if [ "$enforce" = true ]; then
-                echo "SIZE LIMIT FAILED: $apk is ${size_mb} MB; limit is 10.00 MB." >&2
+                limit_mb=$(awk -v bytes="$size_limit_bytes" 'BEGIN { printf "%.2f", bytes / 1000000 }')
+                echo "SIZE LIMIT FAILED: $apk is ${size_mb} MB; limit is ${limit_mb} MB (${size_limit_bytes} bytes)." >&2
                 over_limit=1
               else
                 echo "WARNING: APK OVER 10 MB: $apk is ${size_mb} MB; ENFORCE_SIZE_LIMIT=false." >&2
@@ -161,7 +166,7 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 30
     environment:
-      flutter: stable
+      flutter: 3.29.3
       java: 17
       android_signing:
         - lbpayliteapp

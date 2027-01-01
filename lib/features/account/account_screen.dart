@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../../core/tokens.dart';
 import '../../data/repositories/profile_repository.dart';
@@ -274,7 +274,7 @@ class AccountScreen extends ConsumerWidget {
                 style: AppTokens.t14medium.copyWith(color: AppTokens.text),
               ),
               value: lock.biometricEnabled,
-              activeThumbColor: AppTokens.primary,
+              activeColor: AppTokens.primary,
               onChanged: (enabled) async {
                 final controller = ref.read(appLockProvider.notifier);
                 if (enabled) {

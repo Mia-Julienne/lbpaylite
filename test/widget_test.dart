@@ -20,7 +20,7 @@ import 'package:lbpay_lite/widgets/transaction_row.dart';
 import 'package:lbpay_lite/widgets/app_menu_drawer.dart';
 import 'package:lbpay_lite/widgets/state_panel.dart';
 import 'package:lbpay_lite/widgets/sync_pill.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 void main() {
   setUpAll(() => initializeDateFormatting('en'));

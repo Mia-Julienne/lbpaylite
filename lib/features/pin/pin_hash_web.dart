@@ -29,7 +29,7 @@ Future<List<int>> derive(String pin, List<int> salt, int iterations) async {
         Uint8List.fromList(utf8.encode(pin)).toJS,
         'PBKDF2'.toJS,
         false.toJS,
-        <String>['deriveBits'].toJS,
+        <JSString>['deriveBits'.toJS].toJS,
       )
       .toDart;
   if (key == null) throw StateError('Web Crypto did not create a PIN key.');

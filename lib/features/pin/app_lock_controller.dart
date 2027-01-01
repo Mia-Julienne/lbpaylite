@@ -39,12 +39,11 @@ class LocalAuthBiometricAuthenticator implements BiometricAuthenticator {
     try {
       return await _authentication.authenticate(
         localizedReason: 'Unlock LBPay Lite',
-        biometricOnly: true,
-        sensitiveTransaction: true,
-        persistAcrossBackgrounding: false,
+        options: const AuthenticationOptions(
+          biometricOnly: true,
+          sensitiveTransaction: true,
+        ),
       );
-    } on LocalAuthException {
-      return false;
     } catch (_) {
       return false;
     }

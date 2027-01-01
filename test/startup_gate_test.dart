@@ -6,7 +6,7 @@ import 'package:lbpay_lite/features/pin/secure_pin_store.dart';
 import 'package:lbpay_lite/startup/startup_gate.dart';
 import 'package:lbpay_lite/startup/startup_state.dart';
 import 'package:lbpay_lite/widgets/splash_screen.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 void main() {
   test('first launch routing uses only saved secure values', () async {

@@ -7,7 +7,7 @@ import 'package:lbpay_lite/features/pin/app_lock_controller.dart';
 import 'package:lbpay_lite/features/pin/app_lock_overlay.dart';
 import 'package:lbpay_lite/features/pin/secure_pin_store.dart';
 import 'package:lbpay_lite/startup/startup_state.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 void main() {
   testWidgets('paused locks the app and resumed keeps the lock until PIN', (
