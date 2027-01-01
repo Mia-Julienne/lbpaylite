@@ -198,3 +198,16 @@ workflows:
       - build/app/outputs/flutter-apk/app-release.apk
       - build/apk-code-size-analysis_*.json
       - build/size-report.log
+
+  hello_baseline:
+    name: Flutter engine size baselines
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      java: 17
+    scripts:
+      - name: Measure Flutter release APK and engine sizes
+        script: bash scripts/flutter_baseline_matrix.sh
+    artifacts:
+      - baseline-engine-report.md
+      - baseline-logs/**
