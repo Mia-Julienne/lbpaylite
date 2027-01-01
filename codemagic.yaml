@@ -1,4 +1,4 @@
-# With no triggering.events configured, both workflows are manual-only.
+# Web setup and size reports are manual; Android releases also run for v* tags.
 workflows:
   web_db_setup:
     name: Web database setup
@@ -35,6 +35,15 @@ workflows:
     scripts:
       - name: Get Flutter packages
         script: flutter pub get
+      - name: Verify Android dependency graph excludes web SQLite
+        script: |
+          set -eu
+          dependency_report=$(flutter pub deps --no-dev)
+          printf '%s\n' "$dependency_report"
+          if printf '%s\n' "$dependency_report" | grep -E 'sqflite_common_ffi_web|sqlite3'; then
+            echo "Web SQLite packages must not be in the Android dependency graph." >&2
+            exit 1
+          fi
       - name: Analyze Dart code
         script: flutter analyze
       - name: Run Flutter tests
@@ -57,12 +66,35 @@ workflows:
         script: |
           set -eu
           : "${API_BASE_URL:?Set API_BASE_URL in Codemagic app environment variables}"
-          flutter build apk --release --split-per-abi --obfuscate \
-            --split-debug-info=build/symbols \
-            --dart-define="API_BASE_URL=$API_BASE_URL"
-      - name: Report APK size and SHA-256
+          flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/symbols --dart-define="API_BASE_URL=$API_BASE_URL"
+      - name: Verify packaged libapp.so has no DWARF sections
         script: |
           set -eu
+          android_sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Library/Android/sdk}}"
+          readelf_tool=$(find "$android_sdk/ndk" -type f -name llvm-readelf -print -quit 2>/dev/null || true)
+          if [ -z "$readelf_tool" ]; then
+            echo "WARNING: llvm-readelf was not found; final libapp.so DWARF verification skipped."
+            exit 0
+          fi
+          temp_so=$(mktemp)
+          trap 'rm -f "$temp_so"' EXIT
+          for entry in \
+            "build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk:armeabi-v7a" \
+            "build/app/outputs/flutter-apk/app-arm64-v8a-release.apk:arm64-v8a"; do
+            apk=${entry%%:*}
+            abi=${entry##*:}
+            unzip -p "$apk" "lib/$abi/libapp.so" > "$temp_so"
+            sections=$("$readelf_tool" --sections --wide "$temp_so")
+            if printf '%s\n' "$sections" | grep -Eq '\.debug_(info|line|abbrev|str|ranges|loc)'; then
+              echo "DWARF sections remain in $apk lib/$abi/libapp.so." >&2
+              exit 1
+            fi
+            echo "Verified: no DWARF debug sections in $apk lib/$abi/libapp.so"
+          done
+      - name: Report APK contents, size and SHA-256
+        script: |
+          set -eu
+          set -o pipefail
           for apk in \
             build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk \
             build/app/outputs/flutter-apk/app-arm64-v8a-release.apk; do
@@ -74,11 +106,95 @@ workflows:
             size_mb=$(awk -v bytes="$bytes" 'BEGIN { printf "%.2f", bytes / 1000000 }')
             sha=$(shasum -a 256 "$apk" | awk '{print $1}')
             echo "$apk: ${size_mb} MB (${bytes} bytes), SHA-256: $sha"
+            echo "Top 30 APK entries by compressed size: $apk"
+            unzip -lv "$apk" | awk '/^[[:space:]]*[0-9]+[[:space:]]/ { print $3, $NF }' | sort -nr -k1,1 | awk 'NR <= 30'
+            echo "Compressed size by APK category: $apk"
+            unzip -lv "$apk" | awk '
+              /^[[:space:]]*[0-9]+[[:space:]]/ {
+                compressed = $3
+                name = $NF
+                if (name ~ /^lib\/[^/]+\/libflutter\.so$/) flutter += compressed
+                else if (name ~ /^lib\/[^/]+\/libapp\.so$/) app += compressed
+                else if (name ~ /^classes[0-9]*\.dex$/) dex += compressed
+                else if (name ~ /^res\//) resources += compressed
+                else if (name ~ /^assets\//) assets += compressed
+                else if (name ~ /^lib\/[^/]+\/.*\.so$/) other_native += compressed
+                else other += compressed
+              }
+              END {
+                printf "libflutter.so: %d bytes\nlibapp.so: %d bytes\nclasses*.dex: %d bytes\nres/: %d bytes\nassets/: %d bytes\nother .so files: %d bytes\nother entries: %d bytes\n", flutter, app, dex, resources, assets, other_native, other
+              }
+            '
+          done
+      - name: Enforce APK size limit
+        script: |
+          set -eu
+          enforce_size_limit="${ENFORCE_SIZE_LIMIT:-true}"
+          case "$enforce_size_limit" in
+            true|TRUE|1|yes|YES) enforce=true ;;
+            false|FALSE|0|no|NO) enforce=false ;;
+            *) echo "ENFORCE_SIZE_LIMIT must be true or false (received: $enforce_size_limit)" >&2; exit 2 ;;
+          esac
+          over_limit=0
+          for apk in \
+            build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk \
+            build/app/outputs/flutter-apk/app-arm64-v8a-release.apk; do
+            bytes=$(stat -f%z "$apk")
             if [ "$bytes" -gt 10000000 ]; then
-              echo "$apk exceeds the 10 MB limit." >&2
-              exit 1
+              size_mb=$(awk -v bytes="$bytes" 'BEGIN { printf "%.2f", bytes / 1000000 }')
+              if [ "$enforce" = true ]; then
+                echo "SIZE LIMIT FAILED: $apk is ${size_mb} MB; limit is 10.00 MB." >&2
+                over_limit=1
+              else
+                echo "WARNING: APK OVER 10 MB: $apk is ${size_mb} MB; ENFORCE_SIZE_LIMIT=false." >&2
+              fi
             fi
           done
+          if [ "$over_limit" -eq 1 ]; then exit 1; fi
     artifacts:
       - build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
       - build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+      - build/symbols/**
+
+  size_report:
+    name: Android size report
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      flutter: stable
+      java: 17
+      android_signing:
+        - lbpayliteapp
+    scripts:
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Write Android signing properties
+        script: |
+          set -eu
+          : "${CM_KEYSTORE_PATH:?Codemagic keystore path is required}"
+          : "${CM_KEYSTORE_PASSWORD:?Codemagic keystore password is required}"
+          : "${CM_KEY_ALIAS:?Codemagic key alias is required}"
+          : "${CM_KEY_PASSWORD:?Codemagic key password is required}"
+          umask 077
+          cat > "$CM_BUILD_DIR/android/key.properties" <<EOF
+          storePassword=$CM_KEYSTORE_PASSWORD
+          keyPassword=$CM_KEY_PASSWORD
+          keyAlias=$CM_KEY_ALIAS
+          storeFile=$CM_KEYSTORE_PATH
+          EOF
+      - name: Analyze armeabi-v7a APK size
+        script: |
+          set -eu
+          mkdir -p build
+          set -o pipefail
+          flutter build apk --release --analyze-size --target-platform android-arm 2>&1 | tee build/size-report.log
+      - name: List largest APK entries
+        script: |
+          set -eu
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          test -f "$apk"
+          unzip -lv "$apk" | awk '/^[[:space:]]*[0-9]+[[:space:]]/ { print $3, $NF }' | sort -nr -k1,1 | awk 'NR <= 30'
+    artifacts:
+      - build/app/outputs/flutter-apk/app-release.apk
+      - build/apk-code-size-analysis_*.json
+      - build/size-report.log

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -22,17 +22,14 @@ import 'features/money/money_screens.dart';
 import 'features/savings/savings_screens.dart';
 import 'features/pin/app_lock_overlay.dart';
 import 'features/pin/secure_screen.dart';
-import 'preview_database_stub.dart'
-    if (dart.library.js_interop) 'preview/database_preview.dart'
-    as preview_database;
 
-Future<void> main() async {
+Future<void> main() => runLbPayLite();
+
+Future<void> runLbPayLite({void Function()? configureWebDatabase}) async {
   WidgetsFlutterBinding.ensureInitialized();
   configureSecureScreen();
   await initializeDateFormatting('en');
-  if (kIsWeb) {
-    preview_database.configurePreviewDatabase();
-  }
+  configureWebDatabase?.call();
   final container = ProviderContainer();
   runApp(AppProviderRoot(container: container, child: const MyApp()));
   if (kDebugMode) {
