@@ -25,9 +25,20 @@ class SplashScreen extends StatelessWidget {
                 semanticLabel: 'LB Pay Lite wallet logo',
               ),
               const SizedBox(height: AppTokens.gap12),
-              Text(
-                'LB Pay Lite',
-                style: AppTokens.t24bold.copyWith(color: AppTokens.primary),
+              Text.rich(
+                const TextSpan(
+                  children: [
+                    TextSpan(
+                      text: 'LBPay ',
+                      style: TextStyle(color: AppTokens.text),
+                    ),
+                    TextSpan(
+                      text: 'Lite',
+                      style: TextStyle(color: AppTokens.primary),
+                    ),
+                  ],
+                ),
+                style: AppTokens.t24bold,
               ),
             ],
           ),

@@ -73,7 +73,7 @@ void main() {
       await _pumpStartup(tester, decision);
 
       expect(find.byType(SplashScreen), findsOneWidget);
-      expect(find.text('LB Pay Lite'), findsOneWidget);
+      expect(find.text('LBPay Lite'), findsOneWidget);
       final logo = tester.widget<Image>(find.byType(Image));
       expect(logo.image, isA<AssetImage>());
       expect(
