@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/tokens.dart';
 import '../../data/remote/api_client.dart';
 import '../../data/repositories/repository_providers.dart';
+import '../pin/secure_pin_store.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_brand.dart';
 import '../../widgets/money_form_widgets.dart';
+import '../../startup/startup_state.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -51,7 +53,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       await ref
           .read(secureStorageProvider)
           .write(key: 'auth_token', value: token);
+      await ref.read(securePreferencesProvider).write(accountSeenKey, 'true');
+      ref.read(startupRoutingProvider.notifier).markComplete();
       ref.invalidate(authTokenProvider);
+      if (mounted) {
+        Navigator.of(context).pushNamedAndRemoveUntil('/app', (_) => false);
+      }
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } finally {

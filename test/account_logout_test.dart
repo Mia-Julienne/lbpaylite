@@ -22,6 +22,7 @@ void main() {
       );
       final preferences = _Preferences({
         'auth_token': 'first-token',
+        'account_seen': 'true',
         'app_biometric_enabled': 'true',
         'app_biometric_offer_resolved': 'true',
         'local_pin_verifier': 'old-pin-verifier',
@@ -56,7 +57,7 @@ void main() {
 
       await container.read(appLockProvider.notifier).logout();
 
-      expect(preferences.values, isEmpty);
+      expect(preferences.values, {'account_seen': 'true'});
       expect(await profiles.readProfile(), isNull);
       expect(await transactions.watchLatest(30).first, isEmpty);
       final tables = await (await database.database).rawQuery(

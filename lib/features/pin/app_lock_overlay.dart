@@ -7,6 +7,7 @@ import '../../core/tokens.dart';
 import '../../data/repositories/repository_providers.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
+import '../../startup/startup_state.dart';
 import 'app_lock_controller.dart';
 import 'lock_screen.dart';
 
@@ -118,6 +119,7 @@ class _AppLockOverlayState extends ConsumerState<AppLockOverlay>
   Widget build(BuildContext context) {
     final token = ref.watch(authTokenProvider).asData?.value;
     final lock = ref.watch(appLockProvider);
+    final startupComplete = ref.watch(startupRoutingProvider);
     ref.listen<AppLockState>(appLockProvider, (previous, next) {
       if (previous?.locked == true && !next.locked) _refreshAfterUnlock();
       if (next.shouldOfferBiometrics) _scheduleBiometricOffer();
@@ -128,6 +130,7 @@ class _AppLockOverlayState extends ConsumerState<AppLockOverlay>
       _initializingToken = null;
       return widget.child;
     }
+    if (!startupComplete) return widget.child;
     if (!lock.sessionReady || lock.sessionToken != token) _initialize(token);
     if (lock.shouldOfferBiometrics) _scheduleBiometricOffer();
 

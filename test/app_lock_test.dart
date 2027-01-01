@@ -6,6 +6,7 @@ import 'package:lbpay_lite/data/remote/api_client.dart';
 import 'package:lbpay_lite/features/pin/app_lock_controller.dart';
 import 'package:lbpay_lite/features/pin/app_lock_overlay.dart';
 import 'package:lbpay_lite/features/pin/secure_pin_store.dart';
+import 'package:lbpay_lite/startup/startup_state.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -91,6 +92,7 @@ Future<void> _pumpLockApp(
     ProviderScope(
       overrides: [
         authTokenProvider.overrideWith((ref) async => 'test-token'),
+        startupRoutingProvider.overrideWith(_StartupComplete.new),
         apiClientProvider.overrideWithValue(_TestApiClient()),
         securePreferencesProvider.overrideWithValue(preferences),
         localPinStoreProvider.overrideWithValue(store),
@@ -121,6 +123,11 @@ class _TestApiClient extends ApiClient {
     Map<String, Object?> body, {
     String? idempotencyKey,
   }) async => {};
+}
+
+class _StartupComplete extends StartupRoutingController {
+  @override
+  bool build() => true;
 }
 
 class _Preferences implements SecurePreferences {

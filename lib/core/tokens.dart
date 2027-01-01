@@ -58,6 +58,8 @@ abstract final class AppTokens {
 
   static const screenHorizontalPadding = 16.0;
   static const screenMaxWidth = 412.0;
+  static const splashLogoSize = 96.0;
+  static const splashFadeDuration = Duration(milliseconds: 300);
   static const balanceBodyVerticalPadding = 18.0;
   static const balanceBlockGap = 20.0;
   static const balanceCardHeight = 132.0;

@@ -5,16 +5,27 @@ import '../../app_navigation.dart';
 import '../../core/tokens.dart';
 import '../../data/remote/api_client.dart';
 import '../../data/repositories/repository_providers.dart';
+import '../pin/secure_pin_store.dart';
 import '../pin/app_lock_controller.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_brand.dart';
 import '../../widgets/money_form_widgets.dart';
 import '../../widgets/pin_entry_sheet.dart';
+import '../../startup/startup_state.dart';
 
 enum _RegistrationStage { details, verifyEmail, createPin }
 
 class RegisterScreen extends ConsumerStatefulWidget {
-  const RegisterScreen({super.key});
+  const RegisterScreen({
+    this.resumeEmail,
+    this.resumeSignupToken,
+    this.resumeEmailVerified = false,
+    super.key,
+  });
+
+  final String? resumeEmail;
+  final String? resumeSignupToken;
+  final bool resumeEmailVerified;
 
   @override
   ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
@@ -30,6 +41,18 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   String? _signupToken;
   String? _error;
   bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _email.text = widget.resumeEmail ?? '';
+    _signupToken = widget.resumeSignupToken;
+    if (_signupToken != null) {
+      _stage = widget.resumeEmailVerified
+          ? _RegistrationStage.createPin
+          : _RegistrationStage.verifyEmail;
+    }
+  }
 
   @override
   void dispose() {
@@ -92,6 +115,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           retryable: true,
         );
       }
+      final preferences = ref.read(securePreferencesProvider);
+      await preferences.write(accountSeenKey, 'true');
+      await preferences.write(signupTokenKey, token);
+      await preferences.write(signupEmailKey, _email.text.trim());
+      await preferences.write(signupEmailVerifiedKey, 'false');
       if (!mounted) return;
       setState(() {
         _signupToken = token;
@@ -120,6 +148,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         'email': _email.text.trim(),
         'code': code,
       });
+      await ref
+          .read(securePreferencesProvider)
+          .write(signupEmailVerifiedKey, 'true');
       if (mounted) {
         setState(() => _stage = _RegistrationStage.createPin);
       }
@@ -145,6 +176,19 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           await api.postWithBearerToken('/v1/auth/set-pin', {
             'pin': pin,
           }, bearerToken: signupToken);
+          final preferences = ref.read(securePreferencesProvider);
+          await preferences.write(accountSeenKey, 'true');
+          await preferences.delete(signupTokenKey);
+          await preferences.delete(signupEmailKey);
+          await preferences.delete(signupEmailVerifiedKey);
+          if (_password.text.isEmpty) {
+            await ref.read(localPinStoreProvider).savePin(pin);
+            if (!mounted) return;
+            Navigator.of(context).pop();
+            Navigator.of(context)
+                .pushNamedAndRemoveUntil('/login', (_) => false);
+            return;
+          }
           final loginResponse = await api.postPublic('/v1/auth/login', {
             'email': _email.text.trim(),
             'password': _password.text,
@@ -162,9 +206,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           await ref
               .read(secureStorageProvider)
               .write(key: 'auth_token', value: accessToken);
+          ref.read(startupRoutingProvider.notifier).markComplete();
           if (!mounted) return;
           Navigator.of(context).pop();
-          Navigator.of(context).popUntil((route) => route.isFirst);
+          Navigator.of(context).pushNamedAndRemoveUntil('/app', (_) => false);
           ref.invalidate(authTokenProvider);
         } on ApiException catch (error) {
           if (mounted) setState(() => _error = error.message);
@@ -234,13 +279,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
-                        'Have an account?',
+                        'Already have an account?',
                         style: AppTokens.t14.copyWith(
                           color: AppTokens.slate600,
                         ),
                       ),
                       AppButton(
-                        label: 'Sign in',
+                        label: 'Log in',
                         variant: AppButtonVariant.text,
                         semanticLabel: 'Sign in to an existing account',
                         onPressed: _returnToSignIn,

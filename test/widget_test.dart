@@ -45,11 +45,11 @@ void main() {
     await tester.tap(find.text('Register'));
     await tester.pumpAndSettle();
     expect(find.text('Create your account'), findsOneWidget);
-    expect(find.text('Have an account?'), findsOneWidget);
+    expect(find.text('Already have an account?'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Sign in'));
+    await tester.ensureVisible(find.text('Log in'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Sign in'));
+    await tester.tap(find.text('Log in'));
     await tester.pumpAndSettle();
     expect(find.text("Don't have an account?"), findsOneWidget);
   });

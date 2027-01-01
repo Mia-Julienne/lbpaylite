@@ -74,6 +74,7 @@ flutter:
   assets:
     - assets/branding/lbpay_lite_logo.png
     - assets/branding/lbpay_lite_wallet.png
+    - android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:

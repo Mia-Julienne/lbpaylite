@@ -59,6 +59,22 @@ final appLockProvider = NotifierProvider<AppLockController, AppLockState>(
   AppLockController.new,
 );
 
+Future<void> clearSessionPreferences(SecurePreferences preferences) async {
+  for (final key in [
+    'app_biometric_enabled',
+    'app_biometric_offer_resolved',
+    'app_pin_failed_attempts',
+    'app_pin_lockout_count',
+    'app_pin_locked_until',
+    'auth_token',
+    'pending_signup_token',
+    'pending_signup_email',
+    'pending_signup_email_verified',
+  ]) {
+    await preferences.delete(key);
+  }
+}
+
 class AppLockState {
   const AppLockState({
     this.sessionToken,
@@ -422,16 +438,7 @@ class AppLockController extends Notifier<AppLockState> {
     ref.invalidate(apiClientProvider);
     await ref.read(localDatabaseProvider).clearAllTables();
     await _pinStore.clear();
-    for (final key in [
-      _biometricEnabledKey,
-      _biometricOfferResolvedKey,
-      _pinFailedKey,
-      _pinLockoutCountKey,
-      _pinLockedUntilKey,
-      'auth_token',
-    ]) {
-      await _preferences.delete(key);
-    }
+    await clearSessionPreferences(_preferences);
     _leaveNextSessionUnlocked = false;
     state = const AppLockState();
     final resetProviders = resetAppProviderContainer;
