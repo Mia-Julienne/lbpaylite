@@ -36,6 +36,17 @@ workflows:
       android_signing:
         - lbpayliteapp
     scripts:
+      - name: Verify Flutter version
+        script: |
+          set -eu
+          flutter_path="$(which flutter)"
+          echo "Flutter executable: $flutter_path"
+          version_output="$(flutter --version)"
+          printf '%s\n' "$version_output"
+          if ! printf '%s\n' "$version_output" | grep -Eq '^Flutter 3\.29\.3([[:space:]]|$)'; then
+            echo "Expected Flutter 3.29.3; refusing to build with another version." >&2
+            exit 1
+          fi
       - name: Get Flutter packages
         script: flutter pub get
       - name: Verify Android dependency graph excludes web SQLite
@@ -96,38 +107,27 @@ workflows:
           done
       - name: Report APK contents, size and SHA-256
         script: |
-          set -eu
-          set -o pipefail
+          # Informational only. This step must never be the size gate.
+          set +e
           for apk in \
             build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk \
             build/app/outputs/flutter-apk/app-arm64-v8a-release.apk; do
             if [ ! -f "$apk" ]; then
-              echo "Missing expected APK: $apk" >&2
-              exit 1
+              echo "WARNING: report skipped; APK not found: $apk" >&2
+              continue
             fi
-            bytes=$(stat -f%z "$apk")
+            bytes=$(stat -f%z "$apk" 2>/dev/null)
+            if [ -z "$bytes" ]; then
+              echo "WARNING: could not read APK size: $apk" >&2
+              continue
+            fi
             size_mb=$(awk -v bytes="$bytes" 'BEGIN { printf "%.2f", bytes / 1000000 }')
-            sha=$(shasum -a 256 "$apk" | awk '{print $1}')
+            sha=$(shasum -a 256 "$apk" 2>/dev/null | awk '{print $1}')
             echo "$apk: ${size_mb} MB (${bytes} bytes), SHA-256: $sha"
             echo "Top 30 APK entries by compressed size: $apk"
             unzip -lv "$apk" | awk '/^[[:space:]]*[0-9]+[[:space:]]/ { print $3, $NF }' | sort -nr -k1,1 | awk 'NR <= 30'
             echo "Compressed size by APK category: $apk"
-            unzip -lv "$apk" | awk '
-              /^[[:space:]]*[0-9]+[[:space:]]/ {
-                compressed = $3
-                name = $NF
-                if (name ~ /^lib\/[^/]+\/libflutter\.so$/) flutter += compressed
-                else if (name ~ /^lib\/[^/]+\/libapp\.so$/) app += compressed
-                else if (name ~ /^classes[0-9]*\.dex$/) dex += compressed
-                else if (name ~ /^res\//) resources += compressed
-                else if (name ~ /^assets\//) assets += compressed
-                else if (name ~ /^lib\/[^/]+\/.*\.so$/) other_native += compressed
-                else other += compressed
-              }
-              END {
-                printf "libflutter.so: %d bytes\nlibapp.so: %d bytes\nclasses*.dex: %d bytes\nres/: %d bytes\nassets/: %d bytes\nother .so files: %d bytes\nother entries: %d bytes\n", flutter, app, dex, resources, assets, other_native, other
-              }
-            '
+            python3 scripts/report_apk_categories.py "$apk" || echo "WARNING: APK category report failed for $apk" >&2
           done
       - name: Enforce APK size limit
         script: |
@@ -171,6 +171,17 @@ workflows:
       android_signing:
         - lbpayliteapp
     scripts:
+      - name: Verify Flutter version
+        script: |
+          set -eu
+          flutter_path="$(which flutter)"
+          echo "Flutter executable: $flutter_path"
+          version_output="$(flutter --version)"
+          printf '%s\n' "$version_output"
+          if ! printf '%s\n' "$version_output" | grep -Eq '^Flutter 3\.29\.3([[:space:]]|$)'; then
+            echo "Expected Flutter 3.29.3; refusing to build with another version." >&2
+            exit 1
+          fi
       - name: Get Flutter packages
         script: flutter pub get
       - name: Write Android signing properties
@@ -193,6 +204,22 @@ workflows:
           mkdir -p build
           set -o pipefail
           flutter build apk --release --analyze-size --target-platform android-arm 2>&1 | tee build/size-report.log
+      - name: Summarize Dart packages from size analysis
+        script: |
+          set -eu
+          analysis_file="$(python3 - "$HOME/.flutter-devtools" <<'PY'
+          import sys
+          from pathlib import Path
+          report_dir = Path(sys.argv[1])
+          files = list(report_dir.glob('apk-code-size-analysis_*.json'))
+          if not files:
+              raise SystemExit('No apk-code-size-analysis JSON was generated')
+          print(max(files, key=lambda item: item.stat().st_mtime))
+          PY
+          )"
+          mkdir -p build/size-analysis
+          cp "$analysis_file" build/size-analysis/code-size-analysis.json
+          python3 scripts/report_flutter_size.py build/size-analysis/code-size-analysis.json
       - name: List largest APK entries
         script: |
           set -eu
@@ -201,7 +228,7 @@ workflows:
           unzip -lv "$apk" | awk '/^[[:space:]]*[0-9]+[[:space:]]/ { print $3, $NF }' | sort -nr -k1,1 | awk 'NR <= 30'
     artifacts:
       - build/app/outputs/flutter-apk/app-release.apk
-      - build/apk-code-size-analysis_*.json
+      - build/size-analysis/code-size-analysis.json
       - build/size-report.log
 
   hello_baseline:
